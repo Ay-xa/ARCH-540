@@ -137,6 +137,16 @@ figure{margin:0}
 .logic{margin:2.2rem 0 3rem}
 .logic-frame{aspect-ratio:16/10}
 .logic-frame iframe{display:block;width:100%;height:100%;border:0}
+.clickhint{position:absolute;right:16%;top:54%;width:0;height:0;pointer-events:none;z-index:2;transition:opacity .5s}
+.clickhint.off{opacity:0}
+.clickhint .ring{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;border:2px solid var(--wind);box-shadow:0 0 18px var(--wind);opacity:0;animation:chring 2.4s ease-out infinite}
+.clickhint .r2{animation-delay:.35s}
+.clickhint .cur{position:absolute;left:-6px;top:-4px;filter:drop-shadow(0 0 8px rgba(61,242,255,.9));animation:chcur 2.4s ease-in-out infinite}
+.clickhint .lab{position:absolute;left:-120px;top:44px;width:310px;white-space:nowrap;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:rgba(10,12,38,.82);border:1px solid var(--wind);padding:.45em .8em;text-align:center;box-shadow:0 0 18px rgba(61,242,255,.35)}
+@keyframes chcur{0%{transform:translate(46px,38px)}30%,55%{transform:translate(0,0)}40%{transform:translate(0,0) scale(.86)}100%{transform:translate(46px,38px)}}
+@keyframes chring{0%,36%{opacity:0;transform:scale(.3)}42%{opacity:1}80%,100%{opacity:0;transform:scale(1.9)}}
+@media(max-width:700px){.clickhint .lab{left:-150px;width:200px;font-size:.6rem}}
+@media(prefers-reduced-motion:reduce){.clickhint .ring,.clickhint .cur{animation:none}.clickhint .ring{opacity:.8}.clickhint .r2{display:none}}
 
 .shot a{display:block}
 figcaption{font-size:.9rem;line-height:1.5;color:var(--dim2);margin-top:.8rem;max-width:46rem}
@@ -390,7 +400,7 @@ body>footer a{color:var(--ink)}
     </div>
 
     <figure class="logic">
-      <div class="shot logic-frame"><iframe src="tool-logic/index.html" title="Just Enough tool logic, an animated explanation in steps" loading="lazy" allow="fullscreen"></iframe></div>
+      <div class="shot logic-frame"><iframe src="tool-logic/index.html" title="Just Enough tool logic, an animated explanation in steps" loading="lazy" allow="fullscreen"></iframe><div class="clickhint" id="clickhint" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><svg class="cur" viewBox="0 0 24 24" width="34" height="34"><path d="M5 2.5v17l4.6-4.2 3 6.7 2.7-1.2-3-6.6h6.2z" fill="#0a0c26" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="lab">Click to step through · 23 steps</span></div></div>
       <figcaption><span class="k">Animated explanation · the logic of checking one space</span>Before the two entries, the basic reasoning in pictures: a space, the winter weather, an activity, and how sun, wind and enclosure change the hours that suit it. <b>Click the right side of the frame to go forward and the left edge to go back</b>, or use the arrow keys after clicking once. It describes the method, not the current state of the software. <a href="tool-logic/index.html">Open it full screen</a>.</figcaption>
     </figure>
 
@@ -770,6 +780,15 @@ body>footer a{color:var(--ink)}
 </footer>
 
 <script>
+/* Click hint on the tool-logic frame: goes away after the first click or key press inside the frame. */
+(function(){
+  var h=document.getElementById('clickhint'),f=document.querySelector('.logic-frame iframe');
+  if(!h||!f)return;
+  function off(){h.classList.add('off')}
+  function wire(){try{var w=f.contentWindow;w.addEventListener('click',off);w.addEventListener('keydown',off)}catch(e){}}
+  f.addEventListener('load',wire);wire();
+  window.addEventListener('blur',function(){if(document.activeElement===f)off()});
+})();
 /* Demonstration slot: the 3D demo is heavy, so it loads only when the visitor asks for it. */
 (function(){
   var p=document.getElementById('poster'),st=document.getElementById('stage');
