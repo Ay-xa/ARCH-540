@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Just Enough · Emery Barnes Park · pavilion in light</title>
+<!--
+  荧光页 · 展亭版（2026-12-07）。由 ../Neon_Prototype/index.html 改来：场地（地面、马路、周围建筑、树、天空、太阳轨迹、场地风、行人、两套皮肤、自动环绕）不变，
+  原来的几种围合方案换成加拿大馆重建模型（v2 Emery 试放）。
+  颜色只表示一样东西：青 = 风；黄 = 太阳；紫 = 周围建筑；粉 = 展亭（密竖线 = 实墙，虚线 = 玻璃，淡淡的面 = 屋顶）。
+  数据：场地 = ../Neon_Prototype/data/emery.json（不复制）；展亭 = data/pavilion.json（pavilion_export.py 从 Rhino 用的那份 JSON 导出）；
+        PET 和展亭旁的二维风 = data/pavilion_pet.json（pavilion_pet_export.py 从 Pavilion_Check 的结果导出；没有这个文件时 PET 栏显示"还没算"，风仍是场地风）。
+  算出来的：场地风、公园地面的日照（周围建筑的影子）、展亭旁和里面的风（二维估算）、各活动区的 PET 和合适的小时（二维估算）。
+  本页现算的：展亭的影子（实墙和关着的屋顶挡光，玻璃当作透光）。
+  没有算的：屋顶和玻璃怎么开；屋顶打开后从上面进来的风和雨；封闭空间里空气的升温。
+  看法：repo 根目录起一个静态服务器（.claude/launch.json 的 repo-static，8767 端口），打开本页。
+-->
+<style>
+  :root{--bg:#0a0c26;--ink:#cfd6ff;--dim:#6b74b8;--wind:#3df2ff;--sun:#ffe24a;--bld:#8a63ff;--enc:#ff9fd6;--line:#232a6b;--mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:11px;letter-spacing:.02em;overflow:hidden}
+  canvas{display:block}
+  #hud{position:fixed;left:18px;top:16px;width:292px;pointer-events:none;background:rgba(10,12,38,.6);padding:10px 12px;margin:-10px -12px}
+  #hud>*{pointer-events:auto}
+  h1{margin:0 0 2px;font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#fff}
+  .sub{color:var(--dim);margin-bottom:14px;line-height:1.5}
+  .row{margin:0 0 11px}
+  .row>span{display:block;color:var(--dim);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:5px}
+  .seg{display:flex;gap:0;border:1px solid var(--line)}
+  .seg button{flex:1;background:transparent;border:0;border-right:1px solid var(--line);color:var(--dim);font:inherit;padding:6px 4px;cursor:pointer;transition:color .2s,background .2s,box-shadow .2s}
+  .seg button:last-child{border-right:0}
+  .seg button:hover{color:var(--ink)}
+  .seg button:focus-visible{outline:1px solid #fff;outline-offset:-2px}
+  .seg button[aria-pressed=true]{color:#fff;background:rgba(138,99,255,.16);box-shadow:inset 0 -1px 0 var(--k,#fff)}
+  #sunrow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:4px 8px}
+  #sunrow button{background:transparent;border:0;color:var(--sun);font:inherit;cursor:pointer;padding:2px 4px;min-width:44px;text-align:left}
+  #sunrow input{flex:1;accent-color:var(--sun);min-width:0}
+  #sunrow output{color:var(--ink);min-width:38px;text-align:right}
+  #legend{position:fixed;left:18px;bottom:16px;line-height:1.6;color:var(--dim);background:rgba(10,12,38,.6);padding:8px 12px;margin:-8px -12px}
+  #legend>div{margin-bottom:3px}
+  #legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--c);vertical-align:middle;margin-right:8px;box-shadow:0 0 8px var(--c)}
+  #legend i.dash{border-top-style:dashed}
+  #legend b{color:var(--ink);font-weight:400}
+  #compass{position:fixed;right:18px;top:16px;width:150px;text-align:right;color:var(--dim);line-height:1.5}
+  #compass svg{display:block;margin-left:auto}
+  #note{position:fixed;right:18px;bottom:16px;width:270px;text-align:right;color:var(--dim);line-height:1.55;font-size:10px}
+  #tags{position:fixed;right:18px;top:150px;width:270px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+  #leaders{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+  .tag{line-height:1.4;padding:5px 8px 5px 10px;border-left:1px solid var(--enc);background:rgba(10,12,38,.78)}
+  .tag b{display:block;color:#fff;font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:10px}
+  .tag .live{display:block;color:var(--ink);font-size:9.5px;margin-top:2px}
+  .tag .v{color:var(--sun)} .tag .w{color:var(--wind)} .tag .e{color:var(--dim);font-size:9.5px}
+  #hud .seg button{white-space:nowrap}
+  #pet{margin:14px 0 0;padding-top:10px;border-top:1px dashed var(--dim)}
+  #pet>span{display:block;color:var(--sun);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:5px}
+  #pet table{border-collapse:collapse;width:100%}
+  #pet td{padding:2px 0;vertical-align:top;line-height:1.4}
+  #pet td:last-child{text-align:right;color:var(--dim)}
+  #pet td.has{color:var(--sun)}
+  #pet .e{display:block;color:var(--dim);font-size:9.5px;line-height:1.45;margin-top:5px}
+  #legend{max-width:590px}
+  #note{background:rgba(10,12,38,.6);padding:6px 8px;margin:-6px -8px}
+  .tag .m{color:var(--enc)}
+  .tag .e{display:block}
+  #glassrow.off{display:none}
+  body.haspet #legend{left:352px;max-width:560px}       /* 左边一栏加了 PET 以后变长，图例挪到它右边 */
+  body.oneshown .tag .e{display:none} body.oneshown .tag b{display:inline} body.oneshown .tag .m{margin-left:8px}                    /* 右下角的表打开时，活动区标签只留名字、met 和此刻的日照，给表让出地方 */
+  #pet td.cur{color:var(--sun);white-space:nowrap} #pet td.oa{color:var(--dim);text-align:right;padding-right:8px;white-space:nowrap}
+  #pet>span.e{text-transform:none;letter-spacing:.02em;color:var(--dim);margin:6px 0 0}
+  #pet th{font-weight:400;color:var(--dim);font-size:9px;letter-spacing:.08em;text-transform:uppercase;text-align:right;padding:0 0 2px}
+  #pet th:first-child{text-align:left} #pet th.oa{padding-right:8px}
+  #one{position:fixed;right:18px;bottom:104px;width:548px;background:rgba(10,12,38,.82);padding:8px 10px;margin:-8px -10px;line-height:1.35;font-size:9.5px;color:var(--ink)}
+  #one.hide .body{display:none} #one.none{display:none}
+  #one h2{margin:0;font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#fff;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  #one h2 button{background:transparent;border:1px solid var(--line);color:var(--dim);font:inherit;font-size:9px;letter-spacing:.08em;padding:1px 6px;cursor:pointer;text-transform:none}
+  #one h2 button:hover{color:var(--ink)} #one h2 button:focus-visible{outline:1px solid #fff}
+  #one .lead{color:var(--dim);margin:3px 0 5px}
+  #one table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  #one th{font-weight:400;color:var(--dim);font-size:8.5px;line-height:1.2;text-align:right;padding:0 4px 3px;vertical-align:bottom}
+  #one th:first-child,#one td:first-child{text-align:left;padding-left:0}
+  #one th.cur{color:var(--sun)} #one th.sep,#one td.sep{border-left:1px dashed var(--dim)} #one th.grp{text-align:center;border-bottom:1px solid var(--line);padding-bottom:1px}
+  #one td{padding:1px 4px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}
+  #one td small{color:var(--dim);font-size:8.5px}
+  #one td.c{position:relative} #one td.c i{position:absolute;left:1px;right:1px;top:1px;bottom:1px;background:var(--sun);opacity:calc(var(--f) * .34);pointer-events:none}
+  #one td.c span{position:relative}
+  #one td.best span{color:#fff;font-weight:700;border-bottom:1.5px solid var(--sun)}
+  #one tr.mean td{border-top:1px solid var(--dim);color:var(--ink)}
+  #one .adapt{margin-top:6px;color:var(--ink)} #one .adapt b{color:#fff;font-weight:600} #one .adapt span{color:var(--dim)}
+  #one .e{display:block;color:var(--dim);margin-top:5px;line-height:1.45}
+  body.print #one{background:rgba(255,255,255,.9)} body.print #one h2{color:#1a1a1a} body.print #one td.best span{color:#1a1a1a} body.print #one .adapt b{color:#1a1a1a}
+  body.print{--bg:#ffffff;--ink:#1a1a1a;--dim:#8a8a8a;--wind:#2a78d6;--sun:#c98a00;--bld:#9a9a9a;--enc:#D42632;--line:#d9d9d9;font-family:Helvetica,Arial,sans-serif}
+  body.print h1{color:#1a1a1a} body.print .seg button[aria-pressed=true]{color:#1a1a1a;background:#f3f3f3}
+  body.print #hud,body.print #legend,body.print #note{background:rgba(255,255,255,.82)} body.print .tag{background:rgba(255,255,255,.88)} body.print .tag b{color:#1a1a1a}
+  body.print #legend i{box-shadow:none}
+  @media (prefers-reduced-motion: reduce){.seg button{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="hud">
+  <h1>Emery Barnes Park · pavilion</h1>
+  <div class="sub">Winter · the Canadian Pavilion reconstruction (trial) set in the park · site wind and sun, the shade the pavilion casts, and a 2D estimate of wind and comfort inside it</div>
+  <div class="row" id="roofrow"><span>Movable roof</span><div class="seg" id="roof" style="--k:var(--enc)">
+    <button data-v="closed" aria-pressed="true">closed</button><button data-v="open" aria-pressed="false">open</button></div><div id="roofnow" style="margin-top:5px;color:var(--enc)"></div></div>
+  <div class="row" id="glassrow"><span>Openable glass · east arm</span><div class="seg" id="glass" style="--k:var(--enc)">
+    <button data-v="closed" aria-pressed="true">closed</button><button data-v="open" aria-pressed="false">open</button></div><div id="glassnow" style="margin-top:5px;color:var(--enc)"></div></div>
+  <div class="row"><span>Wind</span><div class="seg" id="wind" style="--k:var(--wind)">
+    <button data-v="E" aria-pressed="false">east</button><button data-v="W" aria-pressed="true">west</button><button data-v="ALL" aria-pressed="false">all eight</button><button data-v="EW" aria-pressed="false" id="ewbtn" style="display:none">E ↔ W auto</button></div><div id="windnow" style="margin-top:5px;color:var(--wind)"></div></div>
+  <div class="row" id="rainrow"><span>Rain · shown only</span><div class="seg" id="rain" style="--k:var(--wind)">
+    <button data-v="off" aria-pressed="true">off</button><button data-v="on" aria-pressed="false">on</button></div><div id="rainnow" style="margin-top:5px;color:var(--wind)"></div></div>
+  <div class="row"><span>Sun, 21 December · sunrise to sunset</span><div id="sunrow"><button id="sunplay" aria-label="play or pause the sun">pause</button><input id="suntime" type="range" min="0" max="1000" value="0" aria-label="time of day"><output id="sunclock">12:00</output></div></div>
+  <div class="row"><span>Skin</span><div class="seg" id="skin"><button data-v="screen">screen · neon</button><button data-v="print">print · white</button></div></div>
+  <div id="pet"></div>
+</div>
+<div id="compass"><svg width="96" height="96" viewBox="-48 -48 96 96" aria-label="wind direction"></svg><div id="compassText"></div></div>
+<div id="legend">
+  <div id="legwind"></div>
+  <div><i style="--c:var(--sun)"></i><b>sun</b> on the ground: shadows of the surrounding buildings are computed; the pavilion's own shadows are tested in this page (solid walls and closed roofs block; glass counted as fully clear, an assumption). Path in the sky: solid while the sun reaches the park, dashed while it is blocked</div>
+  <div><i style="--c:var(--bld)"></i><b>buildings</b>, streets and sidewalks around the park &nbsp; <i style="--c:var(--ink)"></i><b>walkers and birds</b>: scale and life only, not data</div>
+  <div><i style="--c:var(--enc)"></i><b>pavilion</b>: dense lines = <b>solid wall</b> (brick, timber) &nbsp; <i class="dash" style="--c:var(--ink)"></i><b>glass</b> &nbsp; faint faces = <b>roof</b></div>
+  <div><i class="dash" style="--c:var(--enc)"></i><b>movable roof</b> and <b>openable glass</b>, open: the roof panels are shown closing like a fan onto the next fixed panel, the glass folding to one end; a dotted line marks where they were. Open parts count as absent. <b>The movement is for display; the mechanism is not designed</b></div>
+  <div><i style="--c:#ffb45a"></i><b>glulam</b> columns and beams (scheme versions only): layout and sizes are a proposal, not structurally checked</div>
+  <div id="legpet"></div>
+</div>
+<div id="one" class="none"></div>
+<div id="note"></div>
+<svg id="leaders"></svg>
+<div id="tags"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// 场地数据直接用荧光页原来的那份（不复制）；展亭来自 data/pavilion.json；PET 的文件现在还没有，没有就显示"还没算"
+const D = await (await fetch('../Neon_Prototype/data/emery.json?t=' + Date.now())).json();
+const QS = new URLSearchParams(location.search);
+const MODEL = /^[a-z0-9]+$/.test(QS.get('model') || '') ? QS.get('model') : '';   // ?model=v5 = 另一个只展示的版本（data/pavilion_v5.json），没有 PET 和二维风
+const PV = await (await fetch('../Neon_Pavilion/data/pavilion' + (MODEL ? '_' + MODEL : '') + '.json?t=' + Date.now())).json();
+const PET = MODEL ? null : await fetch('../Neon_Pavilion/data/pavilion_pet.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null);
+const VP = MODEL ? await fetch('../Neon_Pavilion/data/pavilion_' + MODEL + '_pet.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null) : null;   // 方案版本自己的 PET 结果（pavilion_v5_pet.py）
+const vp = { space: 'R03-R08', hours: 'all_hours' };
+const PRINT = QS.get('skin') === 'print'; document.body.classList.toggle('print', PRINT);
+// 两套皮肤，同一份数据：屏幕 = 深色荧光（叠加发光）；印刷 = 白底（GP1 的红、灰，风用蓝）
+const C = PRINT
+  ? { bg: 0xffffff, wind: 0x1763c4, sun: 0xe3a000, bld: 0x6f6f6f, enc: 0xD42632, glass: 0x66101A, ground: 0xdddddd, parkLine: 0x1a1a1a, parkLine2: 0x9a9a9a, tree: 0x9fb8a6, tree2: 0x7fa08a, branch: 0x8c9c90, parkFill: 0xf4f4f1, lawn: 0xe9eee2, keep: 0xececec, bldFill: 0xf2f2f2, glassFace: 0xD42632, road: 0x9a9a9a, walk: 0xb5b5b5, people: 0x1a1a1a, groundFill: 0xffffff, roadFill: 0xe4e4e4, walkFill: 0xf3f3f3, pathFill: 0xffffff, win: 0xcccccc, bird: 0x555555 }
+  : { bg: 0x0a0c26, wind: 0x3df2ff, sun: 0xffe24a, bld: 0x8a63ff, enc: 0xff9fd6, glass: 0xd9f7ff, ground: 0x2a3288, parkLine: 0x7f9bff, parkLine2: 0x6f8cff, tree: 0x9a35ee, tree2: 0xd060f0, branch: 0xc79aea, parkFill: 0x141a52, lawn: 0x18265e, keep: 0x1c2050, bldFill: 0x0c0f2e, glassFace: 0x9fe8ff, road: 0x8f9aff, walk: 0x7f8cf0, people: 0xffffff, groundFill: 0x0c0f30, roadFill: 0x161b4c, walkFill: 0x222a6e, pathFill: 0x2a3484, win: 0xb9a8ff, bird: 0xe8f4ff };
+const BLEND = PRINT ? THREE.NormalBlending : THREE.AdditiveBlending, CSSV = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+let lastAct = performance.now(); const IDLE = (+QS.get('idle') || 60) * 1000; for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) addEventListener(ev, () => { lastAct = performance.now(); }, { passive: true });
+let winMat = null;   // 周围建筑亮着的窗：一个共用的材质
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state = { rain: QS.get('rain') === '1' ? 'on' : 'off', roof: QS.get('roof') === 'open' ? 'open' : 'closed', glass: QS.get('glass') === 'open' ? 'open' : 'closed', wind: ['E', 'W', 'ALL', 'EW'].includes(QS.get('wind')) ? QS.get('wind') : (VP ? 'EW' : 'W'), play: !still };
+const CYCLING = () => state.wind === 'ALL' || state.wind === 'EW';   // EW = 东风和西风轮流（方案版本）：西风时可开的玻璃自动关上，东风时打开
+const stKey = () => state.roof + '_' + state.glass;                // PET 结果里四种状态的键：屋顶_玻璃
+const OPENABLE = new Set(PET?.openable_glass_walls || PV.openable_walls || []);        // 可开的玻璃墙（来自 PET 的结果文件；没有那个文件就没有这个开关）
+const glassE = { e: state.glass === 'open' ? 1 : 0 };              // 0 = 关着，1 = 打开
+const roof = { e: state.roof === 'open' ? 1 : 0 };                 // 可开合屋顶：0 = 关着，1 = 打开（中间值只在渐变时出现）
+const cur = { az: 180, alt: 10, i0: 0, k: 0 };                     // 当前的太阳位置（updateSun 写，活动区的日照读）
+const V = (x, y, z = 0) => new THREE.Vector3(x, z, -y);          // 场地坐标（x 东、y 北、z 上）→ three（y 朝上）
+
+// ── 渲染器、相机、光晕 ──
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); renderer.setClearColor(C.bg);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const VIEW = 100; let asp = innerWidth / innerHeight;
+const camera = new THREE.OrthographicCamera(-VIEW * asp, VIEW * asp, VIEW, -VIEW, -600, 1200);
+const PC = PV.placement.anchor_park_xy;                           // 镜头对着展亭，比原来的页面拉近一些
+camera.position.copy(V(PC[0] - 96, PC[1] - 204, 108)); camera.zoom = +QS.get('zoom') || 2.6; camera.updateProjectionMatrix(); const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(V(PC[0], PC[1], 0)); controls.enableDamping = true; controls.autoRotateSpeed = 0.5; controls.maxPolarAngle = Math.PI * 0.49; controls.update();
+const bgScene = new THREE.Scene(), bgCam = new THREE.OrthographicCamera(-asp, asp, 1, -1, 0, 10); bgCam.position.z = 5;
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(bgScene, bgCam));
+{ const mp = new RenderPass(scene, camera); mp.clear = false; mp.clearDepth = true; composer.addPass(mp); }
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.45, 0.3); composer.addPass(bloom);
+composer.addPass(new OutputPass());
+addEventListener('resize', () => { asp = innerWidth / innerHeight; camera.left = -VIEW * asp; camera.right = VIEW * asp; camera.updateProjectionMatrix(); bgCam.left = -asp; bgCam.right = asp; bgCam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+
+// ── 画线的小工具 ──
+const lineMat = (color, opacity = 1) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, blending: BLEND, depthWrite: false });
+function segs(pairs, mat) { const g = new THREE.BufferGeometry().setFromPoints(pairs); const l = new THREE.LineSegments(g, mat); l.frustumCulled = false; return l; }
+const ringPairs = (ring, z) => ring.flatMap((p, i) => { const q = ring[(i + 1) % ring.length]; return [V(p[0], p[1], z), V(q[0], q[1], z)]; });
+const linePairs = (line, z) => line.slice(1).flatMap((q, i) => [V(line[i][0], line[i][1], z), V(q[0], q[1], z)]);
+
+// ── 场地：地面网格、公园、小径、树、周围建筑 ──
+const S = D.site; const site = new THREE.Group(); scene.add(site);
+const GR = 150;
+{ const g = []; for (let k = -150; k <= 150; k += 10) { const c = Math.sqrt(GR * GR - k * k); g.push(V(k, -c), V(k, c), V(-c, k), V(c, k)); } site.add(segs(g, lineMat(C.ground, 0.1))); }
+site.add(segs(ringPairs(S.outline, 0.02), lineMat(C.parkLine, 1)));
+site.add(segs(S.keep.flatMap(k => ringPairs(k.ring, 0.03)), lineMat(C.parkLine2, 0.6)));
+
+let treeBack = null;
+{ const br = [], cr = [], cc = [], blobs = []; let n = 0; const c1 = new THREE.Color(C.tree), c2 = new THREE.Color(C.tree2), rnd = k => { const v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  for (const [x, y] of S.trees) { n++; const h = 4.6 + rnd(n) * 2.2, r = 2.3 + rnd(n + 50) * 1.0, top = h - r * 0.5; br.push(V(x, y, 0), V(x, y, top)); blobs.push([x, y, h + r * 0.25, r]);
+    for (let b = 0; b < 5; b++) { const th = b * 1.2566 + n, e = [x + Math.cos(th) * r * 0.75, y + Math.sin(th) * r * 0.75, h + r * (0.1 + 0.5 * rnd(n * 7 + b))]; br.push(V(x, y, top * (0.55 + 0.09 * b)), V(e[0], e[1], e[2]));
+      for (let t = 0; t < 2; t++) { const t2 = th + (t ? 0.7 : -0.7); br.push(V(x + (e[0] - x) * 0.6, y + (e[1] - y) * 0.6, top + (e[2] - top) * 0.6), V(e[0] + Math.cos(t2) * r * 0.35, e[1] + Math.sin(t2) * r * 0.35, e[2] + r * 0.25)); } }
+    const NP = PRINT ? 40 : 84; for (let k = 0; k < NP; k++) { const u = (k + 0.5) / NP, ph = Math.acos(1 - 1.75 * u), th = k * 2.39996 + n, rr = r * (0.55 + 0.5 * rnd(n * 131 + k)), m = rnd(n * 17 + k * 3);
+      cr.push(V(x + rr * Math.sin(ph) * Math.cos(th), y + rr * Math.sin(ph) * Math.sin(th), h + rr * Math.cos(ph) * 0.85)); const q = 0.55 + 0.45 * rnd(k + n); cc.push((c1.r + (c2.r - c1.r) * m) * q, (c1.g + (c2.g - c1.g) * m) * q, (c1.b + (c2.b - c1.b) * m) * q); } }
+  { const bl_ = segs(br, lineMat(C.branch, PRINT ? 0.75 : 0.3)); bl_.renderOrder = 11; site.add(bl_); }
+  const tg = new THREE.BufferGeometry().setFromPoints(cr); tg.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+  const tp = new THREE.Points(tg, new THREE.PointsMaterial({ vertexColors: true, size: 1.5, sizeAttenuation: false, transparent: true, opacity: PRINT ? 0.8 : 0.85, blending: BLEND, depthWrite: false })); tp.frustumCulled = false; tp.renderOrder = 12; site.add(tp);
+  // 树盖在风上面：树冠的每个点后面垫一小团边缘发虚的深色（印刷皮肤是白色），许多小团叠起来就是一团不规则的树冠，画在风之后
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+  treeBack = new THREE.Points(tg, new THREE.PointsMaterial({ color: PRINT ? 0xffffff : 0x160d3c, map: new THREE.CanvasTexture(cv), size: 10, sizeAttenuation: false, transparent: true, opacity: PRINT ? 0.4 : 0.26, depthWrite: false })); treeBack.frustumCulled = false; treeBack.renderOrder = 10; site.add(treeBack); }
+// 地面、马路、人行道：先铺面，再画线。路宽 = 车道数 × 3.3 m（画图用的假设），人行道按 2.6 m 画。
+function ribbon(lines, w, z, color) { const pos = []; for (const line of lines) for (let i = 0; i < line.length - 1; i++) { const a = line[i], b = line[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * w(line) / 2, ny = (b[0] - a[0]) / L * w(line) / 2, q = [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]]; for (const k of [0, 1, 2, 0, 2, 3]) { const v = V(q[k][0], q[k][1], z); pos.push(v.x, v.y, v.z); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })); }
+{ const disc = new THREE.Mesh(new THREE.CircleGeometry(GR, 128), new THREE.MeshBasicMaterial({ color: C.groundFill })); disc.rotation.x = -Math.PI / 2; disc.position.y = -0.09; site.add(disc);
+  const rl = S.roads.map(r => Object.assign(r.line, { w: r.width, kind: r.kind })), wl = S.sidewalks.filter(w => w.kind === 'sidewalk').map(w => w.line), cl = S.sidewalks.filter(w => w.kind === 'crossing').map(w => w.line);
+  site.add(ribbon(rl, l => l.w, -0.07, C.roadFill)); site.add(ribbon(wl, () => 2.6, -0.05, C.walkFill));
+  const edge = [], lane = [], joint = [], zebra = [], kerb = [];
+  for (const l of rl) { const h = l.w / 2; for (let i = 0; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
+      edge.push(V(a[0] + nx * h, a[1] + ny * h, -0.04), V(b[0] + nx * h, b[1] + ny * h, -0.04), V(a[0] - nx * h, a[1] - ny * h, -0.04), V(b[0] - nx * h, b[1] - ny * h, -0.04));
+      if (l.kind !== 'service') { const n = Math.max(1, Math.round(l.w / 3.3)); for (let k = 1; k < n; k++) { const o = -h + l.w * k / n; lane.push(V(a[0] + nx * o, a[1] + ny * o, -0.04), V(b[0] + nx * o, b[1] + ny * o, -0.04)); } } } }
+  for (const l of wl) for (let i = 0; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, nx = -uy * 1.3, ny = ux * 1.3;
+    kerb.push(V(a[0] + nx, a[1] + ny, -0.03), V(b[0] + nx, b[1] + ny, -0.03), V(a[0] - nx, a[1] - ny, -0.03), V(b[0] - nx, b[1] - ny, -0.03));
+    for (let d = 1.5; d < L; d += 3) joint.push(V(a[0] + ux * d + nx, a[1] + uy * d + ny, -0.03), V(a[0] + ux * d - nx, a[1] + uy * d - ny, -0.03)); }
+  for (const l of cl) for (let i = 0; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, nx = -uy * 1.5, ny = ux * 1.5;
+    for (let d = 0.5; d < L; d += 1.1) zebra.push(V(a[0] + ux * d + nx, a[1] + uy * d + ny, -0.03), V(a[0] + ux * d - nx, a[1] + uy * d - ny, -0.03)); }
+  const dm = (col, op, d, g) => new THREE.LineDashedMaterial({ color: col, dashSize: d, gapSize: g, transparent: true, opacity: op, blending: BLEND, depthWrite: false });
+  site.add(segs(edge, lineMat(C.road, PRINT ? 0.9 : 0.5)));
+  const m = segs(lane, dm(C.road, PRINT ? 0.9 : 0.55, 2.2, 3.6)); m.computeLineDistances(); site.add(m);
+  site.add(segs(kerb, lineMat(C.walk, PRINT ? 0.9 : 0.55))); site.add(segs(joint, lineMat(C.walk, PRINT ? 0.5 : 0.2))); site.add(segs(zebra, lineMat(PRINT ? C.road : 0xdfe4ff, PRINT ? 0.9 : 0.6)));
+  // 公园里的小径：铺面加两条边
+  site.add(ribbon(S.paths, () => 2.2, 0.0, C.pathFill)); const pe = [];
+  for (const l of S.paths) for (let i = 0; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * 1.1, ny = (b[0] - a[0]) / L * 1.1; pe.push(V(a[0] + nx, a[1] + ny, 0.03), V(b[0] + nx, b[1] + ny, 0.03), V(a[0] - nx, a[1] - ny, 0.03), V(b[0] - nx, b[1] - ny, 0.03)); }
+  site.add(segs(pe, lineMat(C.parkLine2, PRINT ? 0.7 : 0.5))); }
+const fill = (ring, z, color, opacity = 1) => { const sh = new THREE.Shape(ring.map(p => new THREE.Vector2(p[0], p[1]))); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, side: THREE.DoubleSide })); m.position.y = z; return m; };
+// 层次 1：地面分出"街道 / 公园 / 草坪 / 设施"四个明度
+site.add(fill(S.outline, -0.02, C.parkFill));
+for (const k of S.keep) site.add(fill(k.ring, -0.01, k.kind === 'lawn' ? C.lawn : C.keep));
+// 层次 2：建筑是实心的深色体块，挡住它后面的线；轮廓线越高越暗
+const bldg = [];
+{ const base = [];
+  const nb = (pairs, op) => segs(pairs, new THREE.LineBasicMaterial({ color: C.bld, transparent: true, opacity: op }));
+  for (const { ring, h } of S.buildings) {
+    if (Math.hypot(ring.reduce((a, q) => a + q[0], 0) / ring.length, ring.reduce((a, q) => a + q[1], 0) / ring.length) > GR - 6) continue;
+    const sh = new THREE.Shape(ring.map(p => new THREE.Vector2(p[0], p[1]))), g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+    const grp = new THREE.Group(); grp.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: C.bldFill, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })));
+    grp.add(nb(ringPairs(ring, h), 0.5)); grp.add(nb(ring.flatMap(p => [V(p[0], p[1], 0), V(p[0], p[1], h)]), 0.22));
+    { const fl = [], wn = []; let sd = ring.length * 7.13 + h; winMat ??= new THREE.MeshBasicMaterial({ color: C.win, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
+      let ar = 0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length]; ar += a[0] * b[1] - b[0] * a[1]; } const sg = ar > 0 ? 1 : -1;   // 轮廓的绕向，用来判断墙面朝外的方向                                    // 楼层线（3.4 m 一层）和零星亮着的窗（示意）
+      for (let z = 3.4; z < h - 1; z += 3.4) { fl.push(...ringPairs(ring, z)); for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 1.5; d < L - 1; d += 3) { sd = (sd * 9301 + 49297) % 233280; if (sd / 233280 < 0.16) { const ex = (b[0] - a[0]) / L, ey = (b[1] - a[1]) / L, ox = ey * sg * 0.12, oy = -ex * sg * 0.12, cx = a[0] + ex * d + ox, cy = a[1] + ey * d + oy, hw = 0.75, z0 = z - 2.5, z1 = z - 0.8;   // 一扇窗 = 贴在墙面上的一小块（宽 1.5 m、高 1.7 m），稍微离开墙面一点
+            const q = [V(cx - ex * hw, cy - ey * hw, z0), V(cx + ex * hw, cy + ey * hw, z0), V(cx + ex * hw, cy + ey * hw, z1), V(cx - ex * hw, cy - ey * hw, z1)]; wn.push(q[0], q[1], q[2], q[0], q[2], q[3]); } } } }
+      grp.add(nb(fl, PRINT ? 0.25 : 0.1)); if (!PRINT && wn.length) { const wp = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(wn), winMat); grp.add(wp); } }
+    site.add(grp);
+    bldg.push({ grp, c: [ring.reduce((a, p) => a + p[0], 0) / ring.length, ring.reduce((a, p) => a + p[1], 0) / ring.length], h });
+    base.push(...ringPairs(ring, 0.02));
+  }
+  site.add(nb(base, 0.85)); }
+// 层次 3：站在镜头和公园之间、会挡住公园的楼，只留贴地的轮廓（转动视角时跟着变）
+function cullFront() { const dx = camera.position.x - controls.target.x, dz = camera.position.z - controls.target.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uy = -dz / L, tilt = Math.max(0.15, (camera.position.y - controls.target.y) / L);
+  for (const b of bldg) { const along = b.c[0] * ux + b.c[1] * uy; b.grp.visible = !(along > 30 && b.h / tilt > along - 62); } }
+
+// ── 天空（只在屏幕皮肤里）：一块始终立在场地远端、面朝镜头的"天幕"：星点、流动的点线、等高线一样的云 ──
+const sky = new THREE.Group(), clouds = [], streaks = [];
+if (!PRINT) {
+  { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#060822'); gr.addColorStop(0.22, '#0d1548'); gr.addColorStop(0.42, '#1a2c7c'); gr.addColorStop(0.6, '#101a52'); gr.addColorStop(1, '#070a26'); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; bgScene.background = tx; }
+  const st = [], sc = []; for (let i = 0; i < 520; i++) { st.push(new THREE.Vector3((Math.random() * 2 - 1) * 340, 6 + Math.random() ** 0.7 * 250, 0)); const c = new THREE.Color(Math.random() < 0.25 ? C.sun : C.wind).multiplyScalar(0.35 + Math.random() * 0.65); sc.push(c.r, c.g, c.b); }
+  const sg = new THREE.BufferGeometry().setFromPoints(st); sg.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
+  sky.add(new THREE.Points(sg, new THREE.PointsMaterial({ vertexColors: true, size: 2, sizeAttenuation: false, transparent: true, opacity: 0.9, blending: BLEND, depthWrite: false })));
+  for (let k = 0; k < 7; k++) { const pts = [], x0 = -340, y0 = 60 + k * 26 + Math.random() * 10, bend = 0.00022 + Math.random() * 0.0002, tilt = -0.1 - Math.random() * 0.14; for (let i = 0; i <= 90; i++) { const x = x0 + i * 7.6; pts.push(new THREE.Vector3(x, y0 + tilt * (x - x0) + bend * (x - x0) ** 2 * 0.5, 0)); }
+    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: C.wind, dashSize: 0.9, gapSize: 4.2, transparent: true, opacity: 0.5, blending: BLEND, depthWrite: false })); l.computeLineDistances(); l.userData.base = Float32Array.from(l.geometry.attributes.lineDistance.array); l.userData.v = 5 + Math.random() * 6; streaks.push(l); sky.add(l); }
+  for (let c = 0; c < 6; c++) { const g = new THREE.Group(), rx = 16 + Math.random() * 16, ry = 3.4 + Math.random() * 2.2, pr = [];
+    for (let k = 0; k < 4; k++) { const s1 = 1 - k * 0.2, ring = []; for (let i = 0; i <= 56; i++) { const t = i / 56 * Math.PI * 2; ring.push(new THREE.Vector3(rx * s1 * Math.cos(t) * (1 + 0.1 * Math.sin(4 * t + k + c)), Math.max(-ry * 0.25, ry * s1 * Math.sin(t) * (1 + 0.22 * Math.cos(6 * t + c))) + k * 0.5, 0)); } for (let i = 0; i < ring.length - 1; i++) pr.push(ring[i], ring[i + 1]); }
+    g.add(segs(pr, lineMat(0x58e0f0, 0.42))); g.position.set((Math.random() * 2 - 1) * 320, 46 + Math.random() * 120, 0); g.userData.v = 2.2 + Math.random() * 2.6; clouds.push(g); sky.add(g); }
+  sky.scale.set(1 / 190, 1 / 190, 1); sky.position.set(0, -0.36, 0); bgScene.add(sky);
+}
+function stepSky(dt) {
+  if (PRINT || still) return; for (const g of clouds) { g.position.x += g.userData.v * dt; if (g.position.x > 350) g.position.x = -350; }
+  for (const l of streaks) { const a = l.geometry.attributes.lineDistance, b = l.userData.base, o = (clock.elapsedTime * l.userData.v) % 5.1; for (let i = 0; i < b.length; i++) a.array[i] = b[i] - o; a.needsUpdate = true; }
+}
+// ── 鸟：一小群从场地上空飞过（示意，不是数据）──
+const NB = 15, birdPos = new Float32Array(NB * 12), birdGeo = new THREE.BufferGeometry(); birdGeo.setAttribute('position', new THREE.BufferAttribute(birdPos, 3).setUsage(THREE.DynamicDrawUsage));
+const birdsL = new THREE.LineSegments(birdGeo, new THREE.LineBasicMaterial({ color: C.bird, transparent: true, opacity: PRINT ? 0.85 : 0.9, blending: BLEND, depthWrite: false })); birdsL.frustumCulled = false; scene.add(birdsL);
+const flock = { x: 0, y: 0, z: 50, hx: 1, hy: 0, off: [] };
+function newFlock() { const a = Math.random() * Math.PI * 2; flock.hx = Math.cos(a); flock.hy = Math.sin(a); const side = (Math.random() * 2 - 1) * 70; flock.x = -flock.hx * 210 - flock.hy * side; flock.y = -flock.hy * 210 + flock.hx * side; flock.z = 38 + Math.random() * 34; flock.off = Array.from({ length: NB }, (_, i) => ({ a: -Math.abs(i - 7) * 5.5 + (Math.random() - 0.5) * 3, s: (i - 7) * 4.2 + (Math.random() - 0.5) * 3, u: (Math.random() - 0.5) * 5, ph: Math.random() * 6.3, f: 5.5 + Math.random() * 2 })); }
+newFlock(); flock.x += flock.hx * 150; flock.y += flock.hy * 150;
+function stepBirds(dt) {
+  if (!still) { flock.x += flock.hx * 16 * dt; flock.y += flock.hy * 16 * dt; } if (Math.hypot(flock.x, flock.y) > 260) newFlock(); const t = clock.elapsedTime, W = 2.3;
+  for (let i = 0; i < NB; i++) { const o = flock.off[i], x = flock.x + flock.hx * o.a - flock.hy * o.s, y = flock.y + flock.hy * o.a + flock.hx * o.s, z = flock.z + o.u + Math.sin(t * 0.9 + o.ph) * 0.8, fl = Math.sin(t * o.f + o.ph) * 0.9, k = i * 12;
+    const c = V(x, y, z), l = V(x - flock.hy * W - flock.hx * 0.6, y + flock.hx * W - flock.hy * 0.6, z + fl), r = V(x + flock.hy * W - flock.hx * 0.6, y - flock.hx * W - flock.hy * 0.6, z + fl);
+    birdPos.set([c.x, c.y, c.z, l.x, l.y, l.z, c.x, c.y, c.z, r.x, r.y, r.z], k); }
+  birdGeo.attributes.position.needsUpdate = true;
+}
+
+// ── 风：光点沿算出来的方向走，身后拖一段渐暗的尾迹 ──
+const WG = D.wind_grid, N = still ? 1400 : 3400, K = 9, SPEED = 26, WB = PRINT ? 1 : 0.8;       // SPEED：把"风速 ÷ 来流风速"放大成屏幕上的 m/s（统一放大，只为看得见）
+const px = new Float32Array(N), py = new Float32Array(N), life = new Float32Array(N), hist = new Float32Array(N * K * 2);
+const wpos = new Float32Array(N * (K - 1) * 6), wcol = new Float32Array(N * (K - 1) * 6);
+const wgeo = new THREE.BufferGeometry();
+wgeo.setAttribute('position', new THREE.BufferAttribute(wpos, 3).setUsage(THREE.DynamicDrawUsage)); wgeo.setAttribute('color', new THREE.BufferAttribute(wcol, 3).setUsage(THREE.DynamicDrawUsage));
+const windLines = new THREE.LineSegments(wgeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: BLEND, depthWrite: false })); windLines.frustumCulled = false; windLines.renderOrder = 5; scene.add(windLines);
+const windCol = new THREE.Color(C.wind), B0 = PRINT ? 1 : 0;      // 尾迹淡出到背景色：屏幕是黑（叠加时不发光），印刷是白
+function bil(u, v, nx, ny, fi, fj) {
+  if (fi < 0 || fj < 0 || fi > nx - 1 || fj > ny - 1) return null; const i = Math.min(nx - 2, Math.floor(fi)), j = Math.min(ny - 2, Math.floor(fj)), a = fi - i, b = fj - j, k = j * nx + i;
+  return [u[k] * (1 - a) * (1 - b) + u[k + 1] * a * (1 - b) + u[k + nx] * (1 - a) * b + u[k + nx + 1] * a * b, v[k] * (1 - a) * (1 - b) + v[k + 1] * a * (1 - b) + v[k + nx] * (1 - a) * b + v[k + nx + 1] * a * b];
+}
+const cyc = { a: 'W', b: 'W', w: 0, t: 0 }, DWELL = 3.4, BLENDT = 2.6;
+// 展亭旁和里面的风：二维平面流的估算（pavilion_wind2d.py），按现在玻璃的开关和风向取那一次计算的流场。
+//   画的矢量 = 二维风矢量 ÷ 来流 × 该点场地风的大小；流场外圈 6 m 内渐渐变回场地风（做法同原来的荧光页）。实体（墙、封闭的阅读室）里 = null。
+//   没有 PET 的结果文件时：只有场地自己的风，展亭轮廓以内不画风。
+const FOOT = PV.footprint, fbb = FOOT.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [1e9, 1e9, -1e9, -1e9]);
+const inPavilion = (x, y) => x >= fbb[0] && x <= fbb[2] && y >= fbb[1] && y <= fbb[3] && inPoly(x, y, FOOT);
+const WP = PET?.wind?.patch || VP?.wind?.patch || null;
+function fieldAt(dir, x, y) {                                     // 某一个风向在 (x, y) 的风
+  const g = WG.dirs[dir], site = bil(g.u, g.v, WG.n, WG.n, (x + WG.half) / WG.step, (y + WG.half) / WG.step);
+  if (!WP) return inPavilion(x, y) ? null : site;
+  const fi = (x - WP.origin[0]) / WP.step - 0.5, fj = (y - WP.origin[1]) / WP.step - 0.5;
+  if (fi < 0 || fj < 0 || fi > WP.nx - 1 || fj > WP.ny - 1) return site;
+  const d = WP.states[state.glass]?.[dir]; if (!d || !site) return site;
+  if (d.solid[Math.round(fj) * WP.nx + Math.round(fi)] === '1') return null;
+  const w = bil(d.u, d.v, WP.nx, WP.ny, fi, fj), sp = Math.hypot(site[0], site[1]), k = Math.max(0, Math.min(1, Math.min(fi, fj, WP.nx - 1 - fi, WP.ny - 1 - fj) * WP.step / (WP.blend_m || 6)));
+  return [k * w[0] * sp + (1 - k) * site[0], k * w[1] * sp + (1 - k) * site[1]];
+}
+function windAt(x, y) {
+  if (!CYCLING()) return fieldAt(state.wind, x, y);
+  const a = fieldAt(cyc.a, x, y); if (cyc.w <= 0 || !a) return a; const b = fieldAt(cyc.b, x, y); if (!b) return null; return [a[0] + (b[0] - a[0]) * cyc.w, a[1] + (b[1] - a[1]) * cyc.w];
+}
+const curDir = () => !CYCLING() ? state.wind : (cyc.w > 0.5 ? cyc.b : cyc.a);
+const EW_E = 10, EW_W = 6;                                         // 东风停 10 秒、西风停 6 秒，大致按 111 : 67 个小时
+function setGlass(v) { if (state.glass === v) return; state.glass = v; for (const x of document.getElementById('glass').children) x.setAttribute('aria-pressed', String(x.dataset.v === v)); glassNow(); petPanel(); onePanel(); }
+function stepCycle(dt) {
+  if (state.wind === 'EW') { cyc.t += dt; const per = EW_E + EW_W + 2 * BLENDT, ph = cyc.t % per, before = curDir(), sm = u => u * u * (3 - 2 * u);
+    if (ph < EW_E) { cyc.a = 'E'; cyc.b = 'E'; cyc.w = 0; } else if (ph < EW_E + BLENDT) { cyc.a = 'E'; cyc.b = 'W'; cyc.w = sm((ph - EW_E) / BLENDT); }
+    else if (ph < EW_E + BLENDT + EW_W) { cyc.a = 'W'; cyc.b = 'W'; cyc.w = 0; } else { cyc.a = 'W'; cyc.b = 'E'; cyc.w = sm((ph - EW_E - BLENDT - EW_W) / BLENDT); }
+    if (curDir() !== before) compass(); setGlass(curDir() === 'W' ? 'closed' : 'open'); return; }
+  if (state.wind !== 'ALL') return; cyc.t += dt; const n = WG.order.length, per = DWELL + BLENDT, i = Math.floor(cyc.t / per) % n, ph = cyc.t % per, before = curDir();
+  cyc.a = WG.order[i]; cyc.b = WG.order[(i + 1) % n]; const u = Math.max(0, (ph - DWELL) / BLENDT); cyc.w = u * u * (3 - 2 * u); if (curDir() !== before) compass();
+}
+const inPoly = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+const PG = 2, PN = 106, parkMask = new Uint8Array(PN * PN); for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) parkMask[j * PN + i] = inPoly(-105 + i * PG, -105 + j * PG, S.outline) ? 1 : 0;
+const inPark = (x, y) => { const i = Math.round((x + 105) / PG), j = Math.round((y + 105) / PG); return i >= 0 && j >= 0 && i < PN && j < PN && parkMask[j * PN + i] === 1; };
+function spawn(i) {
+  if (WP && i % 4 === 1) {                                         // 四分之一的光点放在展亭周围，让墙对风的作用看得见（同原来的荧光页）
+    px[i] = WP.origin[0] + Math.random() * WP.nx * WP.step; py[i] = WP.origin[1] + Math.random() * WP.ny * WP.step;
+    life[i] = 2 + Math.random() * 3.5; for (let k = 0; k < K; k++) { hist[(i * K + k) * 2] = px[i]; hist[(i * K + k) * 2 + 1] = py[i]; } return; }
+  for (let tries = 0; tries < 6; tries++) { const big = i % 2 === 0, x = (Math.random() * 2 - 1) * (big ? 98 : 70), y = (Math.random() * 2 - 1) * (big ? 98 : 78), w = windAt(x, y); if (!big && tries < 5 && !inPark(x, y)) continue; if (w && Math.hypot(w[0], w[1]) > 0.02) { px[i] = x; py[i] = y; break; } px[i] = x; py[i] = y; }
+  life[i] = 2.5 + Math.random() * 5; for (let k = 0; k < K; k++) { hist[(i * K + k) * 2] = px[i]; hist[(i * K + k) * 2 + 1] = py[i]; }
+}
+for (let i = 0; i < N; i++) { spawn(i); life[i] *= Math.random(); }
+let acc = 0;
+function stepWind(dt) {
+  acc += dt; const push = acc > 0.045; if (push) acc = 0;           // 每 45 ms 记一个尾迹点
+  for (let i = 0; i < N; i++) {
+    const w = windAt(px[i], py[i]); life[i] -= dt;
+    if (!w || life[i] < 0 || Math.abs(px[i]) > 104 || Math.abs(py[i]) > 104) { spawn(i); continue; }
+    px[i] += w[0] * SPEED * dt; py[i] += w[1] * SPEED * dt;
+    const h = i * K * 2; if (push) { hist.copyWithin(h + 2, h, h + (K - 1) * 2); } hist[h] = px[i]; hist[h + 1] = py[i];
+    const cR = windCol.r, cG = windCol.g, cB = windCol.b;
+    const sp = Math.min(1, Math.hypot(w[0], w[1]) / 0.55), fade = Math.min(1, life[i] * 1.5) * (inPark(px[i], py[i]) ? 1 : 0.28) * WB, o = i * (K - 1) * 6;
+    for (let k = 0; k < K - 1; k++) {
+      const a = h + k * 2, j = o + k * 6, lo = PRINT ? 0.45 : 0.12, ex = PRINT ? 0.9 : 1.6, b0 = (lo + (1 - lo) * sp) * fade * (1 - k / (K - 1)) ** ex, b1 = (lo + (1 - lo) * sp) * fade * (1 - (k + 1) / (K - 1)) ** ex;
+      wpos[j] = hist[a]; wpos[j + 1] = 1.1; wpos[j + 2] = -hist[a + 1]; wpos[j + 3] = hist[a + 2]; wpos[j + 4] = 1.1; wpos[j + 5] = -hist[a + 3];
+      wcol[j] = B0 + (cR - B0) * b0; wcol[j + 1] = B0 + (cG - B0) * b0; wcol[j + 2] = B0 + (cB - B0) * b0; wcol[j + 3] = B0 + (cR - B0) * b1; wcol[j + 4] = B0 + (cG - B0) * b1; wcol[j + 5] = B0 + (cB - B0) * b1;
+    }
+  }
+  wgeo.attributes.position.needsUpdate = true; wgeo.attributes.color.needsUpdate = true;
+}
+
+// ── 太阳：从日出到日落连续走。地面上晒得到的地方是暖黄的光点，帧与帧之间渐变；天上画出全天的轨迹，12–16 时那一段加亮 ──
+const SP = D.sun.points, FR = D.sun.frames, NS = SP.length, T0 = FR[0].t, T1 = FR[FR.length - 1].t, DT = FR[1].t - FR[0].t;
+const sunPos = new Float32Array(NS * 3), sunA = new Float32Array(NS);
+for (let i = 0; i < NS; i++) { sunPos[i * 3] = SP[i][0] + Math.sin(i * 12.9898) * 0.7; sunPos[i * 3 + 1] = 0.12; sunPos[i * 3 + 2] = -(SP[i][1] + Math.cos(i * 78.233) * 0.7); }
+const sunGeo = new THREE.BufferGeometry(); sunGeo.setAttribute('position', new THREE.BufferAttribute(sunPos, 3)); sunGeo.setAttribute('a', new THREE.BufferAttribute(sunA, 1).setUsage(THREE.DynamicDrawUsage));
+const sunMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: BLEND, uniforms: { uColor: { value: new THREE.Color(C.sun) }, uSize: { value: 3.2 * renderer.getPixelRatio() }, uOpacity: { value: PRINT ? 0.9 : 0.62 } },
+  vertexShader: 'attribute float a; varying float va; uniform float uSize; void main(){ va = a; gl_PointSize = uSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform vec3 uColor; uniform float uOpacity; varying float va; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va < 0.01) discard; gl_FragColor = vec4(uColor, va * uOpacity * smoothstep(0.5, 0.25, d));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+const sunPts = new THREE.Points(sunGeo, sunMat); sunPts.frustumCulled = false; scene.add(sunPts);   // 最初的小光点（用户 2026-12-04：换回最初的点的大小，只在点外围加一层光晕）
+const sunHalo = new THREE.Points(sunGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: BLEND, uniforms: { uColor: { value: new THREE.Color(C.sun) }, uSize: { value: 11 * renderer.getPixelRatio() }, uOpacity: { value: PRINT ? 0.18 : 0.13 } },
+  vertexShader: sunMat.vertexShader, fragmentShader: 'uniform vec3 uColor; uniform float uOpacity; varying float va; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va < 0.01) discard; float g = 1.0 - d * 2.0; gl_FragColor = vec4(uColor, va * uOpacity * g * g);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); sunHalo.frustumCulled = false; scene.add(sunHalo);
+// 地面晒不晒：
+//   公园 = 场地数据里"露天"那一组（每 10 分钟一帧，只算了周围建筑的影子）；
+//   展亭的影子 = 在这里现算：从每个点（1.1 m 高）朝太阳看，被实墙（砖、木板）或关着的不透光屋顶挡住 = 晒不到。玻璃当作完全透光（和项目里一样的假设）。
+const SUNZ = 1.1;
+const OPQ = PV.walls.filter(w => w.opaque_z).map(w => ({ a: w.a, b: w.b, z0: w.opaque_z[0], z1: w.opaque_z[1] }));
+const TRIS = PV.roofs.filter(r => r.opaque).flatMap(r => (r.verts.length === 4 ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 2]]).map(t => ({ movable: r.movable, v: t.map(k => r.verts[k]) })));
+const sunDir = (az, alt) => { const a = az * Math.PI / 180, e = alt * Math.PI / 180; return [Math.sin(a) * Math.cos(e), Math.cos(a) * Math.cos(e), Math.sin(e)]; };
+function pavBlocks(x, y, d, roofOpen) {                            // 从 (x, y, 1.1 m) 朝太阳方向 d 看，有没有被展亭挡住
+  for (const w of OPQ) { const ex = w.b[0] - w.a[0], ey = w.b[1] - w.a[1], den = d[0] * ey - d[1] * ex; if (Math.abs(den) < 1e-9) continue;
+    const t = ((w.a[0] - x) * ey - (w.a[1] - y) * ex) / den, s = ((w.a[0] - x) * d[1] - (w.a[1] - y) * d[0]) / den;
+    if (t > 1e-6 && s >= 0 && s <= 1) { const z = SUNZ + t * d[2]; if (z >= w.z0 && z <= w.z1) return true; } }
+  for (const T of TRIS) { if (roofOpen && T.movable) continue; const A = T.v[0], B = T.v[1], Cc = T.v[2];
+    const e1x = B[0] - A[0], e1y = B[1] - A[1], e1z = B[2] - A[2], e2x = Cc[0] - A[0], e2y = Cc[1] - A[1], e2z = Cc[2] - A[2];
+    const hx = d[1] * e2z - d[2] * e2y, hy = d[2] * e2x - d[0] * e2z, hz = d[0] * e2y - d[1] * e2x, det = e1x * hx + e1y * hy + e1z * hz; if (Math.abs(det) < 1e-9) continue;
+    const sx = x - A[0], sy = y - A[1], sz = SUNZ - A[2], u = (sx * hx + sy * hy + sz * hz) / det; if (u < 0 || u > 1) continue;
+    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (d[0] * qx + d[1] * qy + d[2] * qz) / det; if (v < 0 || u + v > 1) continue;
+    if ((e2x * qx + e2y * qy + e2z * qz) / det > 1e-6) return true; }
+  return false;
+}
+const litCache = {};
+function litOf(f, roofOpen) { const k = f + (roofOpen ? 'o' : 'c'); if (!litCache[k]) { const str = FR[f].lit.open, d = sunDir(FR[f].az, Math.max(FR[f].alt, 0.5)), u = new Uint8Array(NS); for (let i = 0; i < NS; i++) u[i] = str.charCodeAt(i) === 49 && !pavBlocks(SP[i][0], SP[i][1], d, roofOpen) ? 1 : 0; litCache[k] = u; } return litCache[k]; }
+// 光束：46 个固定的取样点，晒得到时才亮
+const NR = 46, rayIdx = Array.from({ length: NR }, (_, k) => Math.floor((k + 0.5) / NR * NS)), rayPos = new Float32Array(NR * 6), rayCol = new Float32Array(NR * 6), rayGeo = new THREE.BufferGeometry();
+rayGeo.setAttribute('position', new THREE.BufferAttribute(rayPos, 3).setUsage(THREE.DynamicDrawUsage)); rayGeo.setAttribute('color', new THREE.BufferAttribute(rayCol, 3).setUsage(THREE.DynamicDrawUsage));
+const rays = new THREE.LineSegments(rayGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: PRINT ? 0.35 : 0.3, blending: BLEND, depthWrite: false })); rays.frustumCulled = false; scene.add(rays);
+// 天上的轨迹和太阳
+const DOME = 88, skyP = (az, alt) => { const a = az * Math.PI / 180, e = alt * Math.PI / 180; return V(Math.sin(a) * Math.cos(e) * DOME, Math.cos(a) * Math.cos(e) * DOME, Math.sin(e) * DOME); };
+{ const blocked = [], reach = [], REACH = 0.02;                       // 照到公园 = 公园里至少 2 % 的地面晒得到（这条线是画图用的设定）
+  for (let i = 0; i < FR.length - 1; i++) { const A = skyP(FR[i].az, FR[i].alt), B = skyP(FR[i + 1].az, FR[i + 1].alt); (Math.min(FR[i].park_lit, FR[i + 1].park_lit) >= REACH ? reach : blocked).push(A, B); }
+  const d = segs(blocked, new THREE.LineDashedMaterial({ color: C.sun, dashSize: 1.0, gapSize: 1.8, transparent: true, opacity: PRINT ? 0.85 : 0.6, blending: BLEND, depthWrite: false })); d.computeLineDistances(); scene.add(d);
+  scene.add(segs(reach, lineMat(C.sun, 1)));
+  const gp = []; for (const f of [FR[0], FR[FR.length - 1]]) { gp.push(skyP(f.az, 0), skyP(f.az, f.alt)); }
+  for (const hh of D.sun.design_period) { const f = FR.reduce((b, x) => Math.abs(x.t - hh) < Math.abs(b.t - hh) ? x : b), q = skyP(f.az, f.alt); gp.push(q, new THREE.Vector3(q.x, q.y + 5, q.z)); }   // 12 时和 16 时的小刻度
+  scene.add(segs(gp, lineMat(C.sun, 0.45))); }
+const sunTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.28, 'rgba(255,255,255,.95)'); gr.addColorStop(0.5, 'rgba(255,255,255,.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+const sunDot = new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3()]), new THREE.PointsMaterial({ color: C.sun, map: sunTex, size: 30, sizeAttenuation: false, transparent: true, opacity: 1, blending: BLEND, depthWrite: false, depthTest: false })); sunDot.frustumCulled = false; scene.add(sunDot);
+const sunLine = segs([new THREE.Vector3(), new THREE.Vector3()], lineMat(C.sun, PRINT ? 0.5 : 0.35)); scene.add(sunLine);
+const sunCol = new THREE.Color(C.sun), S0 = PRINT ? 1 : 0;
+state.t = 12; const fmtT = t => { const h = Math.floor(t), m = Math.floor((t - h) * 60); return h + ':' + String(m).padStart(2, '0'); };
+function updateSun() {
+  const f = Math.min(FR.length - 1.001, Math.max(0, (state.t - T0) / DT)), i0 = Math.floor(f), k = f - i0, A = FR[i0], B = FR[i0 + 1], az = A.az + (B.az - A.az) * k, alt = A.alt + (B.alt - A.alt) * k;
+  const ro = roof.e, c0 = litOf(i0, false), c1 = litOf(i0 + 1, false), o0 = ro > 0.001 ? litOf(i0, true) : c0, o1 = ro > 0.001 ? litOf(i0 + 1, true) : c1;
+  for (let i = 0; i < NS; i++) { const a0 = c0[i] + (o0[i] - c0[i]) * ro, a1 = c1[i] + (o1[i] - c1[i]) * ro; sunA[i] = a0 + (a1 - a0) * k; } sunGeo.attributes.a.needsUpdate = true;
+  cur.az = az; cur.alt = alt; cur.i0 = i0; cur.k = k;
+  const a = az * Math.PI / 180, e = alt * Math.PI / 180, dx = Math.sin(a) * Math.cos(e), dy = Math.cos(a) * Math.cos(e), dz = Math.sin(e), Lr = 60;
+  for (let r = 0; r < NR; r++) { const i = rayIdx[r], v = sunA[i], x = SP[i][0], y = SP[i][1], o = r * 6; rayPos[o] = x; rayPos[o + 1] = 0.1; rayPos[o + 2] = -y; rayPos[o + 3] = x + dx * Lr; rayPos[o + 4] = dz * Lr; rayPos[o + 5] = -(y + dy * Lr);
+    for (let c = 0; c < 2; c++) { const w = v * (c ? 0.15 : 1); rayCol[o + c * 3] = S0 + (sunCol.r - S0) * w; rayCol[o + c * 3 + 1] = S0 + (sunCol.g - S0) * w; rayCol[o + c * 3 + 2] = S0 + (sunCol.b - S0) * w; } }
+  rayGeo.attributes.position.needsUpdate = true; rayGeo.attributes.color.needsUpdate = true;
+  const sp = skyP(az, alt), pl = A.park_lit + (B.park_lit - A.park_lit) * k; sunDot.position.copy(sp); sunDot.material.opacity = pl >= 0.02 ? 1 : 0.45; sunLine.material.opacity = pl >= 0.02 ? (PRINT ? 0.5 : 0.35) : 0.08; const lp = sunLine.geometry.attributes.position; lp.setXYZ(0, sp.x, sp.y, sp.z); lp.setXYZ(1, controls.target.x, 0.2, controls.target.z); lp.needsUpdate = true;
+  const inDP = state.t >= D.sun.design_period[0] && state.t <= D.sun.design_period[1], ck = document.getElementById('sunclock'); ck.textContent = fmtT(state.t); ck.style.color = inDP ? 'var(--sun)' : 'var(--dim)';
+  document.getElementById('suntime').value = Math.round((state.t - T0) / (T1 - T0) * 1000);
+}
+const setSun = () => updateSun();
+
+// ── 行人：沿公园小径和人行道走的小人；活动区里站着的人。只为尺度和生气，不是数据 ──
+const routes = [...S.paths, ...S.sidewalks.filter(w => w.kind === 'sidewalk').map(w => w.line)].map(l => { const cum = [0]; for (let i = 1; i < l.length; i++) cum.push(cum[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1])); return { l, cum, len: cum[cum.length - 1] }; }).filter(r => r.len > 8);
+const totalLen = routes.reduce((a, r) => a + r.len, 0), NW = still ? 30 : 80, walkers = [];
+for (let i = 0; i < NW; i++) { let x = Math.random() * totalLen, r = routes[0]; for (const q of routes) { if (x < q.len) { r = q; break; } x -= q.len; } walkers.push({ r, s: Math.random() * r.len, v: (Math.random() < 0.5 ? -1 : 1) * (1.0 + Math.random() * 0.6) }); }
+const WSPEED = 4;                                                  // 步行速度放大 4 倍显示
+const pplPos = new Float32Array(NW * 6), pplGeo = new THREE.BufferGeometry(); pplGeo.setAttribute('position', new THREE.BufferAttribute(pplPos, 3).setUsage(THREE.DynamicDrawUsage));
+const pplMat = new THREE.LineBasicMaterial({ color: C.people, transparent: true, opacity: 0.88, blending: BLEND, depthWrite: false });
+const ppl = new THREE.LineSegments(pplGeo, pplMat); ppl.frustumCulled = false; scene.add(ppl);
+const headPos = new Float32Array(NW * 3), headGeo = new THREE.BufferGeometry(); headGeo.setAttribute('position', new THREE.BufferAttribute(headPos, 3).setUsage(THREE.DynamicDrawUsage));
+const heads = new THREE.Points(headGeo, new THREE.PointsMaterial({ color: C.people, size: 3.4, sizeAttenuation: false, transparent: true, opacity: 0.9, blending: BLEND, depthWrite: false })); heads.frustumCulled = false; scene.add(heads);
+function stepPeople(dt) {
+  for (let i = 0; i < NW; i++) { const w = walkers[i]; w.s += w.v * WSPEED * dt; if (w.s < 0 || w.s > w.r.len) { w.v = -w.v; w.s = Math.max(0, Math.min(w.r.len, w.s)); }
+    let k = 1; while (k < w.r.cum.length - 1 && w.r.cum[k] < w.s) k++; const a = w.r.l[k - 1], b = w.r.l[k], t = (w.s - w.r.cum[k - 1]) / Math.max(1e-6, w.r.cum[k] - w.r.cum[k - 1]), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, o = i * 6;
+    pplPos[o] = x; pplPos[o + 1] = 0.05; pplPos[o + 2] = -y; pplPos[o + 3] = x; pplPos[o + 4] = 1.55; pplPos[o + 5] = -y; headPos[i * 3] = x; headPos[i * 3 + 1] = 1.7; headPos[i * 3 + 2] = -y; }
+  pplGeo.attributes.position.needsUpdate = true; headGeo.attributes.position.needsUpdate = true;
+}
+
+// ── 展亭：全部来自 data/pavilion.json（pavilion_export.py 从 Rhino 用的那份 JSON 导出，已经换成公园坐标）──
+// 画法沿用原来的页面：粉 = 围合；密竖线 = 实墙；虚线 = 玻璃；屋顶 = 描边加一层很淡的面，顶点用模型里真实的高度（斜屋顶）。
+const pav = new THREE.Group(); scene.add(pav);
+const GLU = PRINT ? 0xb5651d : 0xffb45a;                             // glulam（胶合木）的柱和梁
+const GZ = 0.06;                                                   // 贴地的线稍微抬起一点，免得和地面的面打架
+const faceMesh = (pts, color, opacity) => { const m = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(pts), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })); m.frustumCulled = false; return m; };
+const dashMat = (color, opacity, dash, gap) => new THREE.LineDashedMaterial({ color, dashSize: dash, gapSize: gap, transparent: true, opacity, blending: BLEND, depthWrite: false });
+let movGlass = null;                                               // 可开的玻璃（B05–B07）：单独画，打开时渐渐淡成地面上的一条点线
+{ const solid = [], glass = [], solidF = [], glassF = [], ogW = {}, ogGhost = []; let cur = null;
+  const part = (a, b, z0, z1, isGlass) => {                          // 一段墙：外框、面、竖线（实墙密，玻璃疏）
+    const at = (t, z) => V(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z), zt = t => Array.isArray(z1) ? z1[0] + (z1[1] - z1[0]) * t : z1, A0 = at(0, z0), B0 = at(1, z0), A1 = at(0, zt(0)), B1 = at(1, zt(1)), len = Math.hypot(b[0] - a[0], b[1] - a[1]), mv = cur && OPENABLE.has(cur.id), ow = mv ? (ogW[cur.id] ??= { l: [], f: [], a: cur.a, b: cur.b }) : null, tgt = mv ? ow.l : isGlass ? glass : solid;
+    if (mv) ogGhost.push(A0, B0);
+    tgt.push(A0, B0, A1, B1, A0, A1, B0, B1); (mv ? ow.f : isGlass ? glassF : solidF).push(A0, B0, B1, A0, B1, A1);
+    const n = Math.max(2, Math.round(len / (isGlass ? 1.5 : 0.6))); for (let k = 1; k < n; k++) tgt.push(at(k / n, z0), at(k / n, zt(k / n)));
+    if (isGlass && zt(0) - z0 > 1.6) tgt.push(at(0, (z0 + zt(0)) / 2), at(1, (z0 + zt(1)) / 2)); };
+  for (const w of PV.walls) { cur = w;
+    if (w.kind === 'timber_glass') { part(w.a, w.b, GZ, w.timber_height, false); part(w.a, w.b, w.timber_height, w.top || w.height, true); }   // 下面木板、上面玻璃
+    else part(w.a, w.b, GZ, w.top || w.height, w.kind !== 'solid'); }
+  if (solidF.length) pav.add(faceMesh(solidF, C.enc, 0.16)); if (glassF.length) pav.add(faceMesh(glassF, C.glassFace, 0.1));
+  if (solid.length) pav.add(segs(solid, lineMat(C.enc, PRINT ? 0.9 : 0.7)));
+  if (glass.length) { const l = segs(glass, dashMat(C.glass, 1, 0.42, 0.26)); l.computeLineDistances(); pav.add(l); }
+  if (ogGhost.length) { const gh = segs(ogGhost, dashMat(C.enc, 0, 0.25, 0.4)); gh.computeLineDistances(); gh.visible = false; pav.add(gh); movGlass = { ghost: gh, parts: [] };
+    for (const o of Object.values(ogW)) { const l = segs(o.l, dashMat(C.glass, 1, 0.42, 0.26)); l.computeLineDistances(); const g = new THREE.Group(); g.matrixAutoUpdate = false; g.add(l, faceMesh(o.f, C.glassFace, 0.1)); pav.add(g);   // 每面可开的玻璃单独一组：打开时沿着墙线收拢到一端
+      const A = V(o.a[0], o.a[1], 0), B = V(o.b[0], o.b[1], 0); movGlass.parts.push({ g, A, phi: Math.atan2(-(B.z - A.z), B.x - A.x) }); } }
+  // 柱
+  const cl = [], th = PV.placement.rotation_clockwise_deg * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
+  for (const c of PV.columns) { const hx = c.size[0] / 2, hy = c.size[1] / 2, q = [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]].map(([dx, dy]) => [c.xy[0] + dx * cs + dy * sn, c.xy[1] - dx * sn + dy * cs]); cl.push(...ringPairs(q, c.height), ...q.flatMap(p => [V(p[0], p[1], GZ), V(p[0], p[1], c.height)])); }
+  if (cl.length) pav.add(segs(cl, lineMat(PV.beams?.length ? GLU : C.enc, PRINT ? 0.95 : 0.85)));
+  if (PV.beams?.length) { const bl = []; for (const b of PV.beams) { const L = Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]) || 1, hw = (b.width || 0) / 2, ox = -(b.b[1] - b.a[1]) / L * hw, oy = (b.b[0] - b.a[0]) / L * hw;   // 梁画成一个有宽度的盒子
+      const c = [1, -1].flatMap(s => [0, b.depth].map(dz => [V(b.a[0] + s * ox, b.a[1] + s * oy, b.a[2] - 0.08 - dz), V(b.b[0] + s * ox, b.b[1] + s * oy, b.b[2] - 0.08 - dz)]));   // 四条长边：左上、左下、右上、右下
+      for (const e of c) bl.push(e[0], e[1]); for (const k of [0, 1]) bl.push(c[0][k], c[1][k], c[2][k], c[3][k], c[0][k], c[2][k], c[1][k], c[3][k]); }
+    pav.add(segs(bl, lineMat(GLU, PRINT ? 0.95 : 0.9))); }                                          // glulam 梁：屋面下面的两条线 = 梁的上下边
+  // 活动区在地面上的范围：有屋顶的区 = 它的几块屋顶板的平面；露天的垫子另加一层淡淡的面
+  const ground = []; for (const z of PV.zones) for (const p of z.polygons) { ground.push(...ringPairs(p, GZ)); if (z.kind === 'pad') pav.add(fill(p, 0.045, C.enc, PRINT ? 0.1 : 0.07)); if (z.tint) pav.add(fill(p, 0.045, parseInt(z.tint, 16), PRINT ? 0.28 : 0.2)); }
+  pav.add(segs(ground, lineMat(C.enc, 0.4))); }
+// 屋顶：固定的和可开合的分开画，可开合的那几块能单独变淡
+function roofPart(panels, parent = pav) { const out = [], hatch = [], fc = [];
+  for (const r of panels) { const v = r.verts.map(p => V(p[0], p[1], p[2])); for (let i = 0; i < v.length; i++) out.push(v[i], v[(i + 1) % v.length]); fc.push(v[0], v[1], v[2]);
+    if (v.length === 4) { fc.push(v[0], v[2], v[3]); const n = Math.max(2, Math.round(v[0].distanceTo(v[3]) / 1.2)); for (let k = 1; k < n; k++) hatch.push(v[0].clone().lerp(v[3], k / n), v[1].clone().lerp(v[2], k / n)); } }   // 从檐口到内侧的细线，只是画法，不是梁的位置
+  const o = { outline: segs(out, lineMat(C.enc, 0.9)), hatch: segs(hatch, lineMat(C.enc, 0.32)), face: faceMesh(fc, C.enc, PRINT ? 0.16 : 0.11), ghost: segs(out, dashMat(C.enc, 0, 0.25, 0.4)) };
+  o.ghost.computeLineDistances(); o.ghost.visible = false; parent.add(o.face, o.hatch, o.outline); pav.add(o.ghost); return o; }
+const MOV = PV.roofs.filter(r => r.movable), FACE_OP = PRINT ? 0.16 : 0.11;
+if (PV.roofs.some(r => !r.movable)) roofPart(PV.roofs.filter(r => !r.movable));
+// 可开合的屋顶：每块板单独一组。打开 = 像合上一把扇子，绕着院子一侧的中心转到相邻的固定屋顶板上叠起来（只是展示用的动效，机构没有设计）
+const movRoof = []; { const inner = PV.roofs.flatMap(r => r.verts.filter(v => v[2] > 3.5)), px = inner.reduce((s, v) => s + v[0], 0) / inner.length, py = inner.reduce((s, v) => s + v[1], 0) / inner.length;
+  const cen = r => [r.verts.reduce((s, v) => s + v[0], 0) / r.verts.length, r.verts.reduce((s, v) => s + v[1], 0) / r.verts.length], ang = r => { const c = cen(r); return Math.atan2(c[1] - py, c[0] - px); };
+  const RM = PV.roof_motion, i0 = PV.roofs.findIndex(r => r.movable), base = PV.roofs[Math.max(0, i0 - 1)], P0 = RM ? V(RM.pivot[0], RM.pivot[1], 0) : V(px, py, 0);
+  // 院子里那个虚构的圆心不画出来（用户 2026-12-08）
+  MOV.forEach((r, k) => { const g = new THREE.Group(), inn = new THREE.Group(); inn.position.copy(P0).multiplyScalar(-1); g.add(inn); g.position.copy(P0); pav.add(g);
+    let d = ang(base) - ang(r); d = Math.atan2(Math.sin(d), Math.cos(d)); if (RM && RM.rot_deg[r.id] != null) d = RM.rot_deg[r.id] * Math.PI / 180; movRoof.push(Object.assign(roofPart([r], inn), { g, rot: d, lift: (RM ? 0.5 : 0.16) * (k + 1) })); }); }
+function applyRoof() { const e = roof.e * roof.e * (3 - 2 * roof.e); for (const m of movRoof) { m.g.rotation.y = m.rot * e; m.g.position.y = m.lift * e; m.ghost.material.opacity = 0.85 * roof.e; m.ghost.visible = roof.e > 0.01; } }
+function stepRoof(dt) {                                            // 屋顶怎么动没有设计，这里只让那几块板渐渐淡成一圈点线
+  const want = state.roof === 'open' ? 1 : 0; if (roof.e === want) return; const step = still ? 1 : dt / 2.6; roof.e = want > roof.e ? Math.min(want, roof.e + step) : Math.max(want, roof.e - step); applyRoof(); }
+function applyGlass() { if (!movGlass) return; const e = glassE.e * glassE.e * (3 - 2 * glassE.e), M = new THREE.Matrix4(), T = new THREE.Matrix4();
+  for (const p of movGlass.parts) { M.makeTranslation(p.A.x, 0, p.A.z).multiply(T.makeRotationY(p.phi)).multiply(T.makeScale(1 - 0.9 * e, 1, 1)).multiply(T.makeRotationY(-p.phi)).multiply(T.makeTranslation(-p.A.x, 0, -p.A.z)); p.g.matrix.copy(M); p.g.matrixWorldNeedsUpdate = true; }
+  movGlass.ghost.material.opacity = 0.85 * glassE.e; movGlass.ghost.visible = glassE.e > 0.01; }
+function stepGlass(dt) { const want = state.glass === 'open' ? 1 : 0; if (glassE.e === want) return; const step = still ? 1 : dt / 1.8; glassE.e = want > glassE.e ? Math.min(want, glassE.e + step) : Math.max(want, glassE.e - step); applyGlass(); }
+function glassNow() { const ids = [...OPENABLE].sort(), name = ids.length ? ids[0] + '–' + ids[ids.length - 1] : '';
+  document.getElementById('glassnow').textContent = `${name} ${state.glass === 'open' ? 'open: counted as absent' : 'closed'} · ${PET || VP ? 'changes the wind (2D estimate)' : 'effect not computed'} · mechanism not designed`; }
+function roofNow() { const p = PV.movable_roof.panels, name = p.length ? p[0] + '–' + p[p.length - 1] : '';
+  document.getElementById('roofnow').textContent = `${name} ${state.roof === 'open' ? 'open' + (MODEL ? '' : ': the east arm is semi-outdoor') : 'closed'} · ${MODEL ? 'changes the sun shown here' : 'changes sun and sky only (the 2D wind cannot see a roof)'} · mechanism not designed`; }
+
+// ── "围合起了什么作用"（方案版本）：东翼 R03–R08 当成一个空间，met 2.8–5.0 的每个强度一行，
+//    青圈 = 没有围合，黄点 = 围合，中间的线 = 提升；三栏 = 全部小时、东风（窗开）、西风（窗关）。平面的面板，不放进三维场景。
+//    用户 2026-12-08："我觉得方案一非常好。把方案一放在页面里"。之前立在场景里的光柱和范围带已经拿掉。
+const DOT = { el: null, key: '', hide: QS.get('dots') === '0' };
+const DOT_EX = { walk_slow: 'walking slowly', taichi: 'market / standing crafts', walk_mod: 'walking, moderate', pingpong: 'power yoga', aerobics: 'low-impact aerobics', folk_dance: 'folk dance' };
+function dotPanel() {
+  if (!DOT.el) return; const d = curDir(), cur = state.wind === 'ALL' ? 0 : d === 'E' ? 1 : d === 'W' ? 2 : -1, key = cur + state.roof + DOT.hide; if (key === DOT.key) return; DOT.key = key;
+  const rows = Object.entries(VP.activities).filter(([, a]) => a.met >= 2.8 && a.met <= 5.0), AIR = '#3df2ff', ENC = '#ffe24a', DIM = '#7f8cc8', UP = '#7dffb0', DN = '#ff8a6a';
+  const cases = [['ALL HOURS', VP.hours.total + ' h · window closed in west wind only', sp => sp.all_hours, state.roof + '_westrule'],
+    ['EAST WIND', VP.hours.by_dir.E + ' h · window open', sp => sp.by_dir.E, state.roof + '_open'], ['WEST WIND', VP.hours.by_dir.W + ' h · window closed', sp => sp.by_dir.W, state.roof + '_closed']];
+  const W = 838, L = 138, PW = 204, GAP = 30, TOP = 56, RH = 29, H = TOP + (rows.length - 1) * RH + 34; let g = '';
+  rows.forEach(([k, a], r) => { const y = TOP + r * RH; g += `<text x="0" y="${y + 1}" fill="#fff" font-size="13" font-weight="700">met ${a.met.toFixed(1)}</text><text x="0" y="${y + 12}" fill="${DIM}" font-size="8.5">${DOT_EX[k] || ''}</text>`; });
+  cases.forEach((c, ci) => { const x0 = L + ci * (PW + GAP), X = v => x0 + v / 100 * PW, on = ci === cur, y1 = TOP + (rows.length - 1) * RH;
+    g += `<g opacity="${cur < 0 || on ? 1 : 0.62}">${on ? `<rect x="${x0 - 10}" y="2" width="${PW + 30}" height="${H - 4}" fill="none" stroke="${ENC}" stroke-opacity=".55"/>` : ''}
+      <text x="${x0}" y="16" fill="${on ? ENC : '#fff'}" font-size="11.5" font-weight="700" letter-spacing="1.5">${c[0]}${on ? ' ◂ now' : ''}</text><text x="${x0}" y="29" fill="${DIM}" font-size="9">${c[1]}</text>`;
+    for (const t of [0, 25, 50, 75, 100]) g += `<line x1="${X(t)}" y1="${TOP - 13}" x2="${X(t)}" y2="${y1 + 13}" stroke="#2a3288" ${t % 100 ? 'stroke-dasharray="2 4"' : ''}/><text x="${X(t)}" y="${y1 + 26}" fill="${DIM}" font-size="8.5" text-anchor="middle">${t}</text>`;
+    rows.forEach(([k, a], r) => { const y = TOP + r * RH, R = c[2](a.spaces['R03-R08']), o = R.open_air.fit_pct, e = R[c[3]].fit_pct, dl = Math.round(e) - Math.round(o), xo = X(o), xe = X(e), lo = Math.min(xo, xe), hi = Math.max(xo, xe), col = dl > 0 ? UP : dl < 0 ? DN : DIM, dt = (dl > 0 ? '+' : '') + dl;
+      g += `<rect x="${lo}" y="${y - 2.5}" width="${hi - lo}" height="5" rx="2.5" fill="${dl >= 0 ? ENC : DN}" opacity=".8" style="filter:drop-shadow(0 0 3px ${dl >= 0 ? ENC : DN})"/>
+        <circle cx="${xo}" cy="${y}" r="4.6" fill="#0a0c26" stroke="${AIR}" stroke-width="1.8"/><circle cx="${xe}" cy="${y}" r="5.2" fill="${ENC}" style="filter:drop-shadow(0 0 3px ${ENC})"/>
+        <text x="${lo - 9}" y="${y + 3.5}" fill="${xo <= xe ? AIR : ENC}" font-size="10" text-anchor="end">${Math.round(xo <= xe ? o : e)}</text><text x="${hi + 10}" y="${y + 3.5}" fill="${xo <= xe ? ENC : AIR}" font-size="11" font-weight="700">${Math.round(xo <= xe ? e : o)}</text>
+        ${hi - lo > 30 ? `<text x="${(lo + hi) / 2}" y="${y - 7}" fill="${col}" font-size="9.5" font-weight="700" text-anchor="middle">${dt}</text>` : `<text x="${hi + 30}" y="${y + 3.5}" fill="${col}" font-size="9">${dt}</text>`}`; });
+    g += '</g>'; });
+  DOT.el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="color:#fff;letter-spacing:.12em;font-size:10px">WHAT THE ENCLOSURE DOES · MET 2.8–5.0 · EAST WING R03–R08 · ROOF ${state.roof.toUpperCase()}</b>
+      <button id="dotbtn" style="pointer-events:auto;background:transparent;border:1px solid var(--line);color:var(--dim);font:inherit;font-size:9px;padding:1px 6px;cursor:pointer">${DOT.hide ? 'show' : 'hide'}</button></div>` + (DOT.hide ? '' :
+    `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;margin-top:6px;font-family:inherit">${g}</svg>
+     <div style="color:var(--dim);font-size:9px;line-height:1.4;margin-top:2px;max-width:${W}px">% of the hours with PET inside the comfort range · <span style="color:${AIR}">○</span> no enclosure (the same points, nothing built) → <span style="color:${ENC}">●</span> enclosure · rows are intensity levels, the names are examples only · 2D estimate: direction and upper bound only</div>`);
+  document.getElementById('dotbtn').addEventListener('click', () => { DOT.hide = !DOT.hide; dotPanel(); });
+  oneEl.style.bottom = (DOT.el.offsetHeight + 26) + 'px';          // 右边的大表（或它收起后的标题条）放在这块面板的上面
+}
+if (VP?.activities && VP.spaces?.['R03-R08']) {
+  document.getElementById('ewbtn').style.display = ''; for (const x of document.getElementById('wind').children) x.setAttribute('aria-pressed', String(x.dataset.v === state.wind));
+  { const lg = document.getElementById('legend'), bt = document.createElement('button'); lg.style.display = 'none'; bt.textContent = 'legend';     // 图例收起来，给下面的面板让地方；点一下在面板上方展开
+    bt.style.cssText = 'position:fixed;left:18px;bottom:6px;background:rgba(10,12,38,.82);border:1px solid var(--line);color:var(--dim);font:inherit;font-size:9px;letter-spacing:.08em;padding:1px 8px;cursor:pointer;z-index:3';
+    bt.addEventListener('click', () => { const show = lg.style.display === 'none'; lg.style.display = show ? '' : 'none'; lg.style.bottom = show ? ((DOT.el?.offsetHeight || 0) + 34) + 'px' : ''; }); document.body.appendChild(bt); }
+  DOT.el = document.createElement('div'); DOT.el.id = 'dots'; DOT.el.style.cssText = 'position:fixed;left:316px;bottom:14px;background:rgba(10,12,38,.94);padding:8px 12px;font-size:9.5px;color:var(--ink);pointer-events:none;border-top:1px solid var(--sun);z-index:2'; document.body.appendChild(DOT.el);
+}
+function stepBars() { dotPanel(); }
+
+// ── 地面标记（方案版本，用户 2026-12-08 确认）：R03–R08 = 一圈黄色粗线（当成一个空间计算），里面三段之间细虚线；
+//    R02 conditioned = 橙色实线圈 + 斜线；R01 tempered = 绿色虚线圈。字写在外墙外面的地面上，跟着视角翻面，不会倒着读。
+const MARK = { labels: [] };
+if (MODEL && VP?.spaces?.['R03-R08']) {
+  const MZ = 0.07, zone = id => PV.zones.find(z => z.id === id), fc = PV.courtyard.reduce((q, v) => [q[0] + v[0] / PV.courtyard.length, q[1] + v[1] / PV.courtyard.length], [0, 0]);
+  const ribbon = (segs, w, col, op) => { const pos = []; for (const [a, b] of segs) { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, nx = -uy * w / 2, ny = ux * w / 2, A = [a[0] - ux * w / 2, a[1] - uy * w / 2], B = [b[0] + ux * w / 2, b[1] + uy * w / 2];
+      const q = [[A[0] + nx, A[1] + ny], [B[0] + nx, B[1] + ny], [B[0] - nx, B[1] - ny], [A[0] - nx, A[1] - ny]]; for (const k of [0, 1, 2, 0, 2, 3]) { const v = V(q[k][0], q[k][1], MZ); pos.push(v.x, v.y, v.z); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: BLEND, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 6; pav.add(m); };
+  const lines = (segs, mat) => { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(segs.flatMap(([a, b]) => [V(a[0], a[1], MZ), V(b[0], b[1], MZ)])), mat); l.computeLineDistances(); l.renderOrder = 6; pav.add(l); };
+  const ring = p => p.map((a, i) => [a, p[(i + 1) % p.length]]);
+  const glyph = {}, G = (ch, col) => glyph[ch + col] ??= (() => { const cv = document.createElement('canvas'); cv.width = 48; cv.height = 80; const x = cv.getContext('2d'); x.font = 'bold 56px Consolas, Menlo, monospace'; x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 24, 42); const t = new THREE.CanvasTexture(cv); t.anisotropy = 8;
+    return new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: PRINT ? 1 : 0.9, blending: BLEND, depthWrite: false, side: THREE.DoubleSide }); })();
+  const FP = PV.footprint, same = (a, b) => Math.abs(a[0] - b[0]) < 0.01 && Math.abs(a[1] - b[1]) < 0.01;
+  const label = (txt, col, pts, h) => {                               // 字沿着这个区的外墙走：取建筑外轮廓上属于这个区的那一段，朝外推 1.6 m，把折角削圆，一个字一块小面
+    const inR = v => pts.some(q => same(q, v)), n = FP.length, on = FP.map((a, i) => inR(a) && inR(FP[(i + 1) % n])); let st = on.findIndex((v, i) => v && !on[(i + n - 1) % n]); if (st < 0) return;
+    let path = [FP[st]]; for (let i = st; on[i % n] && path.length <= n; i++) path.push(FP[(i + 1) % n]);
+    const out = (a, b) => { let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; const m = [(a[0] + b[0]) / 2 - fc[0], (a[1] + b[1]) / 2 - fc[1]]; return nx * m[0] + ny * m[1] < 0 ? [-nx, -ny] : [nx, ny]; }, D = 1.6;
+    path = path.map((v, i) => { const a = i > 0 ? out(path[i - 1], v) : out(v, path[i + 1]), b = i < path.length - 1 ? out(v, path[i + 1]) : a; let mx = a[0] + b[0], my = a[1] + b[1]; const l = Math.hypot(mx, my) || 1, k = D / Math.max(0.5, (mx * a[0] + my * a[1]) / l); return [v[0] + mx / l * k, v[1] + my / l * k]; });
+    for (let it = 0; it < 3; it++) { const q = [path[0]]; for (let i = 0; i + 1 < path.length; i++) { const a = path[i], b = path[i + 1]; q.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } q.push(path[path.length - 1]); path = q; }
+    const cum = [0]; for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])); const len = cum[cum.length - 1]; let adv = 0.44 * h; if (adv * txt.length > len * 0.94) { h *= len * 0.94 / (adv * txt.length); adv = 0.44 * h; }
+    const geo = new THREE.PlaneGeometry(h * 0.6, h), ms = [...txt].map(ch => { if (ch === ' ') return null; const m = new THREE.Mesh(geo, G(ch, col)); m.matrixAutoUpdate = false; m.renderOrder = 7; pav.add(m); return m; });
+    MARK.labels.push({ ms, path, cum, len, adv, flip: null }); };
+  // 东翼：只出现一次的边 = 外轮廓，出现两次的边 = 里面的分界
+  const E = new Map(), kk = (a, b) => [a, b].map(v => v[0].toFixed(2) + ',' + v[1].toFixed(2)).sort().join('|'), wing = ['Z_outdoor', 'Z_flex', 'Z_asis'].flatMap(id => zone(id)?.polygons || []);
+  for (const p of wing) for (const [a, b] of ring(p)) { const k = kk(a, b); E.set(k, { a, b, n: (E.get(k)?.n || 0) + 1 }); }
+  const YEL = PRINT ? 0xb88a00 : 0xffe24a, ORA = 0xff6a3d, GRN = PRINT ? 0x1f9a5a : 0x7dffb0, hex = c => '#' + c.toString(16).padStart(6, '0');
+  ribbon([...E.values()].filter(e => e.n === 1).map(e => [e.a, e.b]), 0.07, YEL, PRINT ? 0.8 : 0.42); lines([...E.values()].filter(e => e.n > 1).map(e => [e.a, e.b]), dashMat(YEL, 0.75, 0.3, 0.3));
+  label(`R03–R08 · COMPUTED AS ONE SPACE · ${VP.spaces['R03-R08'].n_points} POINTS`, hex(YEL), wing.flat(), 0.62);
+  const zc = zone('Z_conditioned'), zt = zone('Z_tempered');
+  if (zc) { const p = zc.polygons[0], hs = [], d = [Math.SQRT1_2, Math.SQRT1_2], n = [-d[1], d[0]], cs = p.map(v => v[0] * n[0] + v[1] * n[1]);
+    for (let c = Math.min(...cs) + 0.35; c < Math.max(...cs); c += 0.7) { const ts = []; for (const [a, b] of ring(p)) { const ca = a[0] * n[0] + a[1] * n[1] - c, cb = b[0] * n[0] + b[1] * n[1] - c; if ((ca > 0) !== (cb > 0)) { const u = ca / (ca - cb); ts.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); } }
+      ts.sort((a, b) => (a[0] * d[0] + a[1] * d[1]) - (b[0] * d[0] + b[1] * d[1])); for (let i = 0; i + 1 < ts.length; i += 2) hs.push([ts[i], ts[i + 1]]); }
+    ribbon(ring(p), 0.13, ORA, 0.8); lines(hs, lineMat(ORA, PRINT ? 0.8 : 0.6)); label('R02 · CONDITIONED · NOT COMPUTED', hex(ORA), p, 0.55); }
+  if (zt) { const p = zt.polygons[0]; lines(ring(p), dashMat(GRN, 1, 0.45, 0.3)); const q = p.map(v => [v[0] + (fc[0] - v[0]) * 0.012, v[1] + (fc[1] - v[1]) * 0.012]); lines(ring(q), dashMat(GRN, 1, 0.45, 0.3)); label('R01 · TEMPERED · NOT COMPUTED', hex(GRN), p, 0.55); }
+}
+function stepMarks() { for (const L of MARK.labels) { const a = V(...L.path[0], 0).project(camera), b = V(...L.path[L.path.length - 1], 0).project(camera), flip = b.x < a.x; if (flip === L.flip) continue; L.flip = flip;   // 视角转到另一边时，字换一个方向排，始终从左读到右
+    const n = L.ms.length, s0 = (L.len - L.adv * (n - 1)) / 2; let k = 1;
+    L.ms.forEach((m, i) => { if (!m) return; const sA = s0 + L.adv * i, sd = flip ? L.len - sA : sA; if (sd < L.cum[k - 1]) k = 1; while (k < L.cum.length - 1 && L.cum[k] < sd) k++; while (k > 1 && L.cum[k - 1] > sd) k--;
+      const A = L.path[k - 1], B = L.path[k], u = (sd - L.cum[k - 1]) / ((L.cum[k] - L.cum[k - 1]) || 1), l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, sg = flip ? -1 : 1, t = [(B[0] - A[0]) / l * sg, (B[1] - A[1]) / l * sg];
+      m.matrix.makeBasis(new THREE.Vector3(t[0], 0, -t[1]), new THREE.Vector3(-t[1], 0, -t[0]), new THREE.Vector3(0, 1, 0)).setPosition(V(A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, 0.08)); m.matrixWorldNeedsUpdate = true; }); } }
+
+// ── 下雨（只是展示，不进 PET 的估算）：下雨时可开的屋顶自动合上，雨停后回到原来的状态。屋顶下面不落雨，院子里落。
+const RAIN = { N: still ? 0 : 1300, R: 95, TOP: 60, e: 0, before: null };
+{ const fc = PV.footprint.reduce((q, v) => [q[0] + v[0] / PV.footprint.length, q[1] + v[1] / PV.footprint.length], [0, 0]), roofs = PV.roofs.filter(r => r.opaque).map(r => ({ v: r.verts, z: r.verts.reduce((q, v) => q + v[2], 0) / r.verts.length })), N = RAIN.N;
+  RAIN.p = new Float32Array(N * 3); RAIN.f = new Float32Array(N); RAIN.v = new Float32Array(N); RAIN.l = new Float32Array(N); RAIN.pos = new Float32Array(N * 6); const col = new Float32Array(N * 6), c0 = new THREE.Color(PRINT ? 0x4a6fa8 : 0x9fb6ee), RB = PRINT ? 1 : 0;
+  RAIN.spawn = (i, z) => { const x = fc[0] + (Math.random() * 2 - 1) * RAIN.R, y = fc[1] + (Math.random() * 2 - 1) * RAIN.R, rf = roofs.find(r => inPoly(x, y, r.v)); RAIN.p[i * 3] = x; RAIN.p[i * 3 + 1] = y; RAIN.p[i * 3 + 2] = z ?? 45 + Math.random() * 15; RAIN.f[i] = rf ? rf.z : 0; };
+  for (let i = 0; i < N; i++) { RAIN.spawn(i, Math.random() * RAIN.TOP); RAIN.v[i] = 24 + Math.random() * 14; RAIN.l[i] = 0.9 + Math.random() * 1.5; const b = 0.2 + Math.random() ** 2 * 0.8, q = i * 6;
+    col[q] = RB + (c0.r - RB) * b; col[q + 1] = RB + (c0.g - RB) * b; col[q + 2] = RB + (c0.b - RB) * b; col[q + 3] = col[q]; col[q + 4] = col[q + 1]; col[q + 5] = col[q + 2]; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(RAIN.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  RAIN.mesh = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: BLEND, depthWrite: false })); RAIN.mesh.frustumCulled = false; RAIN.mesh.visible = false; RAIN.mesh.renderOrder = 14; scene.add(RAIN.mesh); }
+function setRoof(v) { if (state.roof === v) return; state.roof = v; for (const x of document.getElementById('roof').children) x.setAttribute('aria-pressed', String(x.dataset.v === v)); roofNow(); petPanel(); onePanel(); }
+function setRain(v, auto) { state.rain = v; for (const x of document.getElementById('rain').children) x.setAttribute('aria-pressed', String(x.dataset.v === v)); rainNow(); RAIN.auto = !!auto; RAIN.t = 0; RAIN.idle = 0; }
+function rainNow() { RAIN.auto = false; RAIN.idle = 0; const on = state.rain === 'on'; if (on) { RAIN.before = state.roof; setRoof('closed'); } else if (RAIN.before) { setRoof(RAIN.before); RAIN.before = null; }
+  document.getElementById('rainnow').textContent = on ? 'raining: the movable roof closes by itself · rain is not in the PET estimate · rule and mechanism not designed' : 'no rain · in “E ↔ W auto” a short shower comes by itself now and then: illustration only, not a share of the hours'; }
+function stepRain(dt) { if (!still && state.wind === 'EW') { if (state.rain === 'off') { RAIN.idle = (RAIN.idle || 0) + dt; if (RAIN.idle > 40) setRain('on', true); } else if (RAIN.auto) { RAIN.t += dt; if (RAIN.t > 14) setRain('off'); } }   // 和之前的荧光页一样：隔 40 秒自己下 14 秒
+  const want = state.rain === 'on' ? 1 : 0; if (RAIN.e !== want) RAIN.e = still ? want : want > RAIN.e ? Math.min(1, RAIN.e + dt / 1.5) : Math.max(0, RAIN.e - dt / 1.5);
+  RAIN.mesh.visible = RAIN.e > 0.01; if (!RAIN.mesh.visible) return; RAIN.mesh.material.opacity = (PRINT ? 0.7 : 0.72) * RAIN.e; const wd = WG.local_from_deg[curDir()] * Math.PI / 180, wx = -Math.sin(wd) * 0.16, wy = -Math.cos(wd) * 0.16, P = RAIN.pos;
+  for (let i = 0; i < RAIN.N; i++) { const o = i * 3; RAIN.p[o + 2] -= RAIN.v[i] * dt; if (RAIN.p[o + 2] < RAIN.f[i]) RAIN.spawn(i); const x = RAIN.p[o], y = RAIN.p[o + 1], z = RAIN.p[o + 2], h = z - RAIN.f[i], h1 = h + RAIN.l[i], q = i * 6;   // 斜着落：越高越偏向来风的一侧，落点不变
+    P[q] = x - wx * h; P[q + 1] = z; P[q + 2] = -(y - wy * h); P[q + 3] = x - wx * h1; P[q + 4] = z + RAIN.l[i]; P[q + 5] = -(y - wy * h1); }
+  RAIN.mesh.geometry.attributes.position.needsUpdate = true; }
+
+// ── 活动区的标签。每个区里撒 1 m 一个的取样点，用来现算"此刻太阳照得到这个区的多少" ──
+const tagsEl = document.getElementById('tags'), tags = [];
+{ const SG = D.sun.grid_step, sx0 = Math.min(...SP.map(p => p[0])), sy0 = Math.min(...SP.map(p => p[1])), cell = new Map(SP.map((p, i) => [Math.round((p[0] - sx0) / SG) + ',' + Math.round((p[1] - sy0) / SG), i]));
+  const siteIdx = (x, y) => { const i = Math.round((x - sx0) / SG), j = Math.round((y - sy0) / SG); for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = cell.get((i + a) + ',' + (j + b)); if (k !== undefined) return k; } return -1; };   // 周围建筑的影子取最近的场地日照格点（2 m 一格）
+  for (const z of PV.zones) { const samples = [], all = z.polygons.flat();
+    for (const p of z.polygons) { const x0 = Math.min(...p.map(q => q[0])), x1 = Math.max(...p.map(q => q[0])), y0 = Math.min(...p.map(q => q[1])), y1 = Math.max(...p.map(q => q[1])); for (let x = x0 + 0.5; x < x1; x += 1) for (let y = y0 + 0.5; y < y1; y += 1) if (inPoly(x, y, p)) samples.push([x, y, siteIdx(x, y)]); }
+    const c = all.reduce((s, p) => [s[0] + p[0] / all.length, s[1] + p[1] / all.length], [0, 0]), el = document.createElement('div'); el.className = 'tag';
+    el.innerHTML = `<b>${z.label_en}</b><span class="m"${z.tint ? ` style="color:#${z.tint}"` : ''}>${z.space_class ? '■ ' + z.space_class.replace('_', ' ') : z.met == null ? 'met not set' : z.met + ' met'}</span>${MODEL ? '' : `<span class="e">${z.type}</span>`}<span class="live"></span>`;   // 原来这里还有一行"geometry check"（不算周围建筑的影子，容易误读），2026-12-07 拿掉了
+    tagsEl.appendChild(el); tags.push({ z, el, live: el.querySelector('.live'), samples, p: V(c[0], c[1], MODEL ? 0.05 : z.kind === 'roofed' ? 3 : 0.3) }); } }
+function zoneSun() {                                               // 每 0.3 秒算一次：此刻每个区有多少取样点晒得到（周围建筑 + 展亭自己的影子）
+  if (VP?.spaces) { for (const t of tags) { const sp = Object.values(VP.spaces).find(q => q.zones.length === 1 && q.zones[0] === t.z.id), v = sp?.conditions?.[state.roof + '_closed']?.direct_sun_pct;   // 方案版本：整个设计时段的累计日照（pavilion_v5_pet.py 的 direct_sun_pct），不是此刻
+      t.live.innerHTML = v == null ? '<span style="color:var(--dim)">sun over the design hours: not computed</span>' : `<span class="v">direct sun ${Math.round(v)} %</span> of the ${VP.hours.total} design hours` + (t.z.movable_roof?.length ? ` · roof ${state.roof}` : ''); } return; }
+  const d = sunDir(cur.az, Math.max(cur.alt, 0.5)), open = roof.e > 0.5, str = FR[cur.k < 0.5 ? cur.i0 : cur.i0 + 1].lit.open;
+  for (const t of tags) { let n = 0, lit = 0; for (const s of t.samples) { if (s[2] < 0) continue; n++; if (str.charCodeAt(s[2]) === 49 && !pavBlocks(s[0], s[1], d, open)) lit++; }
+    t.live.innerHTML = n ? `${fmtT(state.t)} · <span class="v">sun reaches ${Math.round(100 * lit / n)} %</span> of the zone` + (t.z.movable_roof?.length ? ` · roof ${open ? 'open' : 'closed'}` : '') : ''; }
+}
+const leaders = document.getElementById('leaders');
+
+// ── PET（二维估算）：data/pavilion_pet.json（pavilion_pet_export.py 导出）。左侧一栏 = 每个活动区放它自己的活动，按现在的状态；没有文件就显示"还没算" ──
+const SNAME = { closed_closed: 'roof closed · glass closed', closed_open: 'roof closed · glass open', open_closed: 'roof open · glass closed', open_open: 'roof open · glass open' };
+const EST = PET?.estimate || '2D estimate'; document.body.classList.toggle('haspet', !!PET?.zones || !!MODEL);
+function petPanel() {
+  if (MODEL && VP) { document.getElementById('pet').style.display = 'none'; return; }   // 用户 2026-12-08：左侧的 enclosure scheme 清单不需要了
+  if (MODEL) { document.getElementById('pet').innerHTML = `<span>Enclosure scheme ${MODEL}${VP ? ' · PET: 2D estimate, table at the right' : ' · display only · nothing computed'}</span><div style="margin-top:6px;line-height:1.5">${(PV.zones || []).map(z => `<div style="margin-bottom:4px"><b style="color:#${z.tint || 'ffffff'}">■</b> ${z.label_en}</div>`).join('')}</div>${PV.open_questions ? '<span style="display:block;margin-top:8px">To confirm</span><div style="color:var(--dim);line-height:1.45">' + PV.open_questions.map(q => '· ' + q).join('<br>') + '</div>' : ''}`; return; }
+  const has = !!(PET && PET.zones), k = stKey();
+  let h = `<span>${has ? 'PET · ' + EST + ' · ' + (PET.title || '') : 'PET — not computed yet'}</span><table>`;
+  if (has) h += `<tr><th>zone · its own activity</th><th class="oa">open air</th><th>${SNAME[k]}</th></tr>`;
+  let cav = '';
+  for (const z of PV.zones) { const r = has ? PET.zones[z.id] : null, v = r?.by_state?.[k];
+    if (!v) { h += `<tr><td>${z.label_en}</td><td colspan="2">not computed${z.met == null ? ' · met not set' : ''}</td></tr>`; continue; }
+    h += `<tr><td>${z.label_en.replace(/ \(.*\)$/, '')}${r.caveat ? ' *' : ''}<br><span style="color:var(--dim)">PET ${r.range_c[0]}–${r.range_c[1]} °C${r.range_kind === 'assumed' ? ' (assumed)' : ''}</span></td><td class="oa">${Math.round(r.open_air.fit_pct)} %<br>${r.open_air.pet_mean_c.toFixed(1)} °C</td><td class="cur">${Math.round(v.fit_pct)} % suitable<br>PET ${v.pet_mean_c.toFixed(1)} °C</td></tr>`;
+    if (r.caveat) cav = '* Reading room: air inside is taken at outdoor temperature, so this figure is known to be too low. '; }
+  document.getElementById('pet').innerHTML = h + `</table><span class="e">${has ? `${EST}: share of the ${PET.hours.total} design hours with PET inside the activity's range, and mean PET. Direction and upper bound only: the plan-view wind overstates shelter. ${cav}` : 'Placeholder. PET and suitable hours per zone will appear here once they are calculated.'}</span>`;
+}
+// ── 东臂作为一个空间承载所有活动：活动 × 四种状态的"合适的小时"占比，每个活动最好的状态加粗，再加几种开合办法的比较 ──
+const oneEl = document.getElementById('one'); let oneHide = QS.get('one') === '0' || (!!VP && QS.get('one') !== '1');   // 方案版本：右边的大表默认收起，免得和下面的面板叠在一起
+function schemePanel() {                                           // 方案版本：每个空间承载每个活动的合适时间占比，对比露天
+  oneEl.className = oneHide ? 'hide' : ''; document.body.classList.toggle('oneshown', !oneHide); oneEl.style.right = '300px'; document.getElementById('legend').style.maxWidth = '370px';   // 让开右边的空间标签
+  const ks = VP.states, k = stKey(), f0 = v => Math.round(v), sp = Object.keys(VP.spaces), W = vp.hours !== 'all_hours';
+  const btn = (grp, v, t) => `<button data-g="${grp}" data-v="${v}" style="margin-right:4px;background:transparent;border:1px solid var(--line);color:var(--dim);font:inherit;font-size:9px;padding:1px 6px;cursor:pointer;${vp[grp] === v ? 'color:var(--sun);border-color:var(--sun)' : ''}">${t}</button>`;
+  const cell = (v, o, cls = '') => { const d = f0(v.fit_pct) - f0(o.fit_pct); return `<td class="c ${cls}" style="--f:${(v.fit_pct / 100).toFixed(2)}" title="suitable ${v.fit_pct} % · too cold ${v.cold_pct} % · too hot ${v.warm_pct} % · mean PET ${v.pet_mean} °C · share of the space suitable in at least half of the hours ${v.stca_pct} % (2D estimate)"><i></i><span>${f0(v.fit_pct)}</span><small style="color:${d > 0 ? '#7dffb0' : d < 0 ? '#ff8a6a' : 'var(--dim)'}"> ${d > 0 ? '+' : ''}${d}</small></td>`; };
+  let h = `<h2><span>${vp.space} as one space · every activity · 2D estimate</span><button id="onebtn" aria-expanded="${!oneHide}">${oneHide ? 'show' : 'hide'}</button></h2><div class="body">
+    <div class="lead" id="vpbtn">space ${sp.map(s => btn('space', s, s + ' (' + VP.spaces[s].n_points + ' pts)')).join('')}<br>hours ${btn('hours', 'all_hours', 'all ' + VP.hours.total)}${btn('hours', 'east_hours', 'east wind ' + (VP.hours.by_dir?.E ?? ''))}${btn('hours', 'west_hours', 'west wind ' + VP.hours.west)}</div>
+    <div class="lead">% of the hours with PET inside each activity's range. Small number = change against open air at the same points, in percentage points. <b style="color:var(--ink);font-weight:400">Bold underlined = best fixed state.</b> Hover a cell for more.</div>
+    <table><tr><th rowspan="2">activity · met · range °C PET</th><th rowspan="2">open<br>air</th><th class="grp" colspan="2">roof closed</th><th class="grp" colspan="2">roof open</th>${W ? '' : '<th class="sep" rowspan="2">west rule<br>roof closed</th>'}</tr>
+      <tr>${ks.map(q => `<th class="${q === k ? 'cur' : ''}">glass<br>${q.split('_')[1]}${q === k ? ' ◂' : ''}</th>`).join('')}</tr>`;
+  for (const a of Object.values(VP.activities)) { const R = vp.hours === 'east_hours' ? a.spaces[vp.space].by_dir.E : a.spaces[vp.space][vp.hours], best = Math.max(...ks.map(q => R[q].fit_pct));
+    h += `<tr><td class="a">${a.label} <small>${a.met} · ${a.range[0]}–${a.range[1]}${a.range_kind === 'assumed' ? ' assumed' : ''}</small></td><td class="c" style="--f:${(R.open_air.fit_pct / 100).toFixed(2)}"><i></i><span>${f0(R.open_air.fit_pct)}</span></td>${ks.map(q => cell(R[q], R.open_air, R[q].fit_pct === best ? 'best' : '')).join('')}${W ? '' : cell(R.closed_westrule, R.open_air, 'sep')}</tr>`; }
+  h += `</table><span class="e">2D estimate: direction and upper bound only. The 2D wind takes walls as endlessly tall and cannot see the roof; air inside is taken at outdoor temperature, so sedentary uses read low. R01 and R02 are not computed. Ranges marked “assumed” are placeholders. West rule = glass closed in west-wind hours, open in all others.</span></div>`;
+  oneEl.innerHTML = h; document.getElementById('onebtn').addEventListener('click', () => { oneHide = !oneHide; onePanel(); });
+  document.getElementById('vpbtn')?.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; vp[b.dataset.g] = b.dataset.v; onePanel(); }); layoutOne();
+}
+function onePanel() {
+  if (VP) return schemePanel();
+  const O = PET?.one_space; if (!O) { oneEl.className = 'none'; return; } oneEl.className = oneHide ? 'hide' : ''; document.body.classList.toggle('oneshown', !oneHide);
+  const ks = Object.keys(SNAME), k = stKey(), f0 = v => Math.round(v);
+  const cell = (v, cls = '') => `<td class="c ${cls}" style="--f:${(v.fit_pct / 100).toFixed(2)}" title="suitable ${v.fit_pct} % · too cold ${v.cold_pct} % · too hot ${v.warm_pct} %${v.pet_mean_c != null ? ' · mean PET ' + v.pet_mean_c + ' °C · wind ' + v.wind_ms + ' m/s · direct sun ' + v.sun_direct_pct + ' % of hours' : ''} (${EST})"><i></i><span>${f0(v.fit_pct)}</span>${v.warm_pct >= 5 ? `<small> ${f0(v.warm_pct)}h</small>` : ''}</td>`;
+  let h = `<h2><span>East arm as one space · every activity · ${EST}</span><button id="onebtn" aria-expanded="${!oneHide}">${oneHide ? 'show' : 'hide'}</button></h2><div class="body">
+    <div class="lead">% of the ${PET.hours.total} winter 12–16 h hours with PET inside each activity's range (${O.points} points, R04–R08). <b style="color:var(--ink);font-weight:400">Bold underlined = best fixed state</b>; small “h” = % of hours too hot. Hover a cell for more.</div>
+    <table><tr><th rowspan="2">activity · met · range °C PET</th><th rowspan="2">open<br>air</th><th class="grp" colspan="2">roof closed</th><th class="grp" colspan="2">roof open</th><th class="sep" rowspan="2">follows<br>comfort</th></tr>
+      <tr>${ks.map(q => `<th class="${q === k ? 'cur' : ''}">glass<br>${q.split('_')[1]}${q === k ? ' ◂' : ''}</th>`).join('')}</tr>`;
+  for (const a of O.activities) { const fc = a.strategies.follow_comfort, sh = fc.state_share_pct;
+    h += `<tr><td class="a">${a.label} <small>${a.met} · ${a.range_c[0]}–${a.range_c[1]}${a.range_kind === 'assumed' ? ' assumed' : ''}</small></td>${cell(a.open_air)}${ks.map(q => cell(a.by_state[q], q === a.best_state || a.best_tie_with.includes(q) ? 'best' : '')).join('')}<td class="c sep" style="--f:${(fc.fit_pct / 100).toFixed(2)}" title="each hour the state with the most suitable points; states used: ${ks.map(q => SNAME[q] + ' ' + sh[q] + ' %').join(', ')} (${EST})"><i></i><span>${f0(fc.fit_pct)}</span></td></tr>`; }
+  const M = O.mean_fit_pct, J = O.joint, sh = J.follow_comfort.state_share_pct;
+  h += `<tr class="mean"><td>mean of the ${O.activities.length} activities</td><td>${f0(M.open_air)}</td>${ks.map(q => `<td>${f0(M[q])}</td>`).join('')}<td class="sep"></td></tr></table>
+    <div class="adapt"><b>How should it adapt</b> <span>(one state per hour for all activities, mean % suitable, ${EST})</span>: always closed <b>${f0(J.always_closed.mean_fit_pct)}</b> · always open <b>${f0(J.always_open.mean_fit_pct)}</b> · glass follows the wind, roof closed <b>${f0(J.follow_wind_roof_closed.mean_fit_pct)}</b> / roof open <b>${f0(J.follow_wind_roof_open.mean_fit_pct)}</b> · follows comfort <b>${f0(J.follow_comfort.mean_fit_pct)}</b> <span>(states used: ${ks.map(q => SNAME[q].replace('roof ', 'r. ').replace('glass ', 'g. ') + ' ' + f0(sh[q]) + ' %').join(', ')})</span></div>
+    <span class="e">${EST}: direction and upper bound only. Ranges marked “assumed” are placeholders, not sourced thresholds. “Follows comfort” needs sensors and control rules that are not designed.</span></div>`;
+  oneEl.innerHTML = h; document.getElementById('onebtn').addEventListener('click', () => { oneHide = !oneHide; onePanel(); }); layoutOne();
+}
+function layoutOne() {                                             // 这块表放在右下角说明文字的上面；说明文字加宽，免得两者叠在一起
+  if (VP && DOT.el) { oneEl.style.bottom = (DOT.el.offsetHeight + 26) + 'px'; return; }
+  if (!PET?.one_space && !VP) return; const n = document.getElementById('note'); n.style.width = '548px'; oneEl.style.bottom = (n.offsetHeight + 40) + 'px'; }
+addEventListener('resize', layoutOne);
+function legends() {
+  const W = PET?.wind || VP?.wind;
+  document.getElementById('legwind').innerHTML = WP
+    ? `<i style="--c:var(--wind)"></i><b>wind</b> at 1.1 m: the site's own wind; near and inside the pavilion a <b>2D estimate</b> (plan-view flow around its walls × site wind) for the current glass state and wind direction. Walls are endlessly tall in it and it cannot see the roof, so shelter is overstated and the roof does not change the wind shown. ${W.converged} of ${W.runs} flow runs met the residual target; the others use the mean of their last 1000 steps`
+    : `<i style="--c:var(--wind)"></i><b>wind</b> at 1.1 m: the site's own wind, computed without the pavilion. The pavilion's effect on the wind is not loaded: no wind is drawn inside its outline, and the flow around it ignores it`;
+  document.getElementById('legpet').innerHTML = PET?.zones ? `<b>PET and suitable hours</b>: ${EST}, to be read as direction and upper bound. Air inside is taken at outdoor temperature; glass passes the sun fully; opened glass and roof count as absent; rain and trees are not counted` : '';
+}
+function placeTags() { let h = ''; for (const t of tags) { const v = t.p.clone().project(camera); t.sx = (v.x + 1) / 2 * innerWidth; t.sy = (1 - v.y) / 2 * innerHeight; }
+  if (MODEL) [...tags].sort((a, b) => a.sy - b.sy).forEach((t, i) => { if (t.ord !== i) { t.ord = i; t.el.style.order = i; } });   // 区域框按它指的地方在屏幕上的高低排，线少交叉
+  for (const t of tags) { const x = t.sx, y = t.sy, r = t.el.getBoundingClientRect(), ty = r.top + 8; h += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${(r.left - 34).toFixed(1)} ${ty.toFixed(1)}H${(r.left - 4).toFixed(1)}" fill="none" stroke="${CSSV('--enc')}" stroke-opacity="${MODEL ? .9 : .55}" stroke-width="${MODEL ? 1 : .8}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="${PRINT ? '#1a1a1a' : '#fff'}"/>`; } leaders.innerHTML = h; }
+
+// ── 指北针：场地上的实际风向 对 机场风向 ──
+const DNAME = { N: 'north', NE: 'north-east', E: 'east', SE: 'south-east', S: 'south', SW: 'south-west', W: 'west', NW: 'north-west' };
+function compass() {
+  const d = curDir(), loc = WG.local_from_deg[d], nom = WG.nominal_from_deg[d], arrow = (deg, r, col, w, dash) => { const a = deg * Math.PI / 180, x = Math.sin(a) * r, y = -Math.cos(a) * r; return `<line x1="${x}" y1="${y}" x2="${-x * 0.55}" y2="${-y * 0.55}" stroke="${col}" stroke-width="${w}" ${dash ? 'stroke-dasharray="2 3"' : ''} stroke-linecap="round"/><circle cx="${-x * 0.55}" cy="${-y * 0.55}" r="${w + 1}" fill="${col}"/>`; };
+  document.querySelector('#compass svg').innerHTML = `<circle r="40" fill="none" stroke="${CSSV('--line')}"/><text y="-42" text-anchor="middle" fill="${CSSV('--dim')}" font-size="8" font-family="inherit">N</text>${arrow(nom, 38, CSSV('--dim'), 1, true)}${arrow(loc, 38, CSSV('--wind'), 1.6, false)}`;
+  document.getElementById('compassText').innerHTML = `<span style="color:var(--wind)">on site: from ${Math.round(loc)}°</span><br>at the airport: from ${nom}°`;
+  document.getElementById('windnow').textContent = `${DNAME[d]} wind · ${WG.hours[d]} of 360 winter midday hours`;
+}
+function note() {
+  document.getElementById('note').innerHTML = `The pavilion is drawn from the file the Rhino model is generated from: an approximate reconstruction study, not as built. Its position and ${PV.placement.rotation_clockwise_deg}° turn are a trial placement (assumption).${PET?.zones ? ' Comfort and the wind near the pavilion are a 2D estimate: direction, not measured values.' : ''}${MODEL ? ' <b>This is the ' + MODEL + ' enclosure scheme.' + (VP ? ' Comfort is a 2D estimate: direction, not measured values.' : ' Nothing is computed for it.') + '</b>' : ''}<br>Wind and walking are shown sped up. People, birds, lit windows and the sky are for scale and life only. Road widths are drawing assumptions.`;
+}
+
+// ── 控件 ──
+function seg(id, key, after) { const el = document.getElementById(id); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.v; for (const x of el.children) x.setAttribute('aria-pressed', String(x === b)); after(); }); }
+seg('roof', 'roof', () => { roofNow(); petPanel(); onePanel(); }); seg('glass', 'glass', () => { glassNow(); petPanel(); onePanel(); }); seg('wind', 'wind', () => { cyc.t = 0; cyc.w = 0; compass(); }); seg('rain', 'rain', rainNow);
+for (const id of ['roof', 'glass', 'wind', 'rain']) for (const b of document.getElementById(id).children) b.setAttribute('aria-pressed', String(b.dataset.v === state[id]));
+if (!OPENABLE.size) document.getElementById('glassrow').classList.add('off');     // 没有 PET 的结果文件（里面带着哪几面玻璃可开）时，不显示这个开关
+if (!MOV.length) { document.getElementById('roofrow').style.display = 'none'; document.getElementById('rainrow').style.display = 'none'; }      // 模型里没有可开合的屋顶板时，不显示这个开关
+const playBtn = document.getElementById('sunplay'), setPlay = v => { state.play = v; playBtn.textContent = v ? 'pause' : 'play'; }; setPlay(state.play);
+playBtn.addEventListener('click', () => setPlay(!state.play));
+document.getElementById('suntime').addEventListener('input', e => { setPlay(false); state.t = T0 + (T1 - T0) * e.target.value / 1000; });
+for (const b of document.getElementById('skin').children) { b.setAttribute('aria-pressed', String((b.dataset.v === 'print') === PRINT)); b.addEventListener('click', () => { location.search = b.dataset.v === 'print' ? '?skin=print' : ''; }); }
+if (QS.get('t')) { state.t = Math.max(T0, Math.min(T1, +QS.get('t') || 12)); setPlay(false); }   // 网址加 &t=14 可以停在某个钟点（截图用）
+rainNow(); applyRoof(); roofNow(); applyGlass(); glassNow(); petPanel(); legends(); compass(); note(); onePanel();
+
+window.__pv = { THREE, scene, camera, controls, renderer, pav, windLines, sunPts, rays, ppl, heads };   // evolution_v4 用：过渡动画要动这一页自己的模型
+// ── 循环 ──
+const clock = new THREE.Clock(), DAY = 26; let liveT = 1;          // 日出到日落走一遍用 26 秒
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 1 / 30); stepWind(dt);
+  if (state.play) { state.t += dt * (T1 - T0) / DAY; if (state.t > T1) state.t = T0; }
+  stepCycle(dt); stepRoof(dt); stepGlass(dt); stepBars(dt); stepRain(dt); stepMarks(); updateSun(); stepPeople(dt); stepBirds(dt); stepSky(dt);
+  liveT += dt; if (liveT > 0.3) { liveT = 0; zoneSun(); }
+  if (treeBack) treeBack.material.size = Math.max(2, 1.5 * innerHeight * camera.zoom / (2 * VIEW));   // 每小团约 1.5 m 宽，跟着缩放变
+  controls.autoRotate = !still && performance.now() - lastAct > IDLE;   // 无操作一分钟后慢慢环绕场地（约两分钟一圈）；一有操作就停
+  controls.update(); cullFront(); PRINT ? renderer.render(scene, camera) : composer.render(); placeTags();
+});
+</script>
+</body>
+</html>

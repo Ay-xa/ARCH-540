@@ -1,0 +1,1508 @@
+{
+ "what": "Canadian Pavilion reconstruction (v2 Emery trial) in park coordinates, for Neon_Pavilion/index.html",
+ "source": "Assignment_2/01_Research/Pavilion_Check/v2_emery/canadian_pavilion_v5.json",
+ "source_status": "reconstruction_study_not_as_built",
+ "source_version_note": "v5 trial 2026-12-07, DISPLAY ONLY: enclosure scheme by space type as described by the user, drawn for the user to check Claude's understanding. No wind, no PET, no Rhino file for this version. v4 (canadian_pavilion.json) is unchanged.",
+ "source_file_time": 1796715701,
+ "units": "m; x east, y north; origin = park centre",
+ "placement": {
+  "anchor_park_xy": [
+   -6.42,
+   13.0
+  ],
+  "anchor_model_xy": [
+   1.785,
+   1.882
+  ],
+  "rotation_clockwise_deg": 195,
+  "status": "user 2026-12-07: stay at the current lawn position; turn 195 deg (was 225). The exact anchor point is still Claude's choice (common corner of the D back-to-back group)"
+ },
+ "footprint": [
+  [
+   4.883,
+   10.083
+  ],
+  [
+   1.553,
+   18.718
+  ],
+  [
+   -5.907,
+   22.139
+  ],
+  [
+   -12.802,
+   19.59
+  ],
+  [
+   -15.365,
+   14.021
+  ],
+  [
+   -14.502,
+   8.715
+  ],
+  [
+   -11.476,
+   5.291
+  ],
+  [
+   -7.864,
+   4.323
+  ],
+  [
+   -5.214,
+   5.348
+  ],
+  [
+   -3.164,
+   10.664
+  ]
+ ],
+ "courtyard": [
+  [
+   -2.533,
+   8.244
+  ],
+  [
+   -2.913,
+   12.701
+  ],
+  [
+   -5.541,
+   14.899
+  ],
+  [
+   -8.146,
+   14.488
+  ],
+  [
+   -8.962,
+   13.106
+  ],
+  [
+   -9.435,
+   11.801
+  ],
+  [
+   -9.735,
+   10.297
+  ],
+  [
+   -9.451,
+   8.609
+  ],
+  [
+   -5.214,
+   5.348
+  ]
+ ],
+ "walls": [
+  {
+   "id": "B01",
+   "label": "West exterior brick",
+   "mode": "brick",
+   "a": [
+    4.883,
+    10.083
+   ],
+   "b": [
+    1.553,
+    18.718
+   ],
+   "height": 3.05,
+   "faces_deg": 68.9,
+   "faces": "ENE",
+   "top": [
+    3.05,
+    3.05
+   ],
+   "kind": "solid",
+   "opaque_z": [
+    0.0,
+    3.05
+   ]
+  },
+  {
+   "id": "B02",
+   "label": "Southwest exterior brick",
+   "mode": "brick",
+   "a": [
+    1.553,
+    18.718
+   ],
+   "b": [
+    -5.907,
+    22.139
+   ],
+   "height": 3.05,
+   "faces_deg": 24.6,
+   "faces": "NNE",
+   "top": [
+    3.05,
+    3.05
+   ],
+   "kind": "solid",
+   "opaque_z": [
+    0.0,
+    3.05
+   ]
+  },
+  {
+   "id": "B03",
+   "label": "Southeast exterior brick",
+   "mode": "brick",
+   "a": [
+    -5.907,
+    22.139
+   ],
+   "b": [
+    -12.802,
+    19.59
+   ],
+   "height": 3.05,
+   "faces_deg": 339.7,
+   "faces": "NNW",
+   "top": [
+    3.05,
+    3.05
+   ],
+   "kind": "solid",
+   "opaque_z": [
+    0.0,
+    3.05
+   ]
+  },
+  {
+   "id": "B04",
+   "label": "East exterior brick",
+   "mode": "brick",
+   "a": [
+    -12.802,
+    19.59
+   ],
+   "b": [
+    -15.365,
+    14.021
+   ],
+   "height": 3.05,
+   "faces_deg": 294.7,
+   "faces": "WNW",
+   "top": [
+    3.05,
+    3.05
+   ],
+   "kind": "solid",
+   "opaque_z": [
+    0.0,
+    3.05
+   ]
+  },
+  {
+   "id": "B05",
+   "label": "Northeast exterior brick",
+   "mode": "glass",
+   "a": [
+    -15.365,
+    14.021
+   ],
+   "b": [
+    -14.502,
+    8.715
+   ],
+   "height": 3.05,
+   "faces_deg": 260.8,
+   "faces": "W",
+   "top": [
+    3.05,
+    3.05
+   ],
+   "kind": "glass",
+   "opaque_z": null
+  },
+  {
+   "id": "B06",
+   "label": "North exterior brick",
+   "mode": "glass",
+   "a": [
+    -14.502,
+    8.715
+   ],
+   "b": [
+    -11.476,
+    5.291
+   ],
+   "height": 3.05,
+   "faces_deg": 228.5,
+   "faces": "SW",
+   "top": [
+    3.05,
+    3.05
+   ],
+   "kind": "glass",
+   "opaque_z": null
+  },
+  {
+   "id": "E01",
+   "label": "Front western half-height wall and clerestory",
+   "mode": "glass",
+   "a": [
+    4.883,
+    10.083
+   ],
+   "b": [
+    -2.533,
+    8.244
+   ],
+   "height": 5.014,
+   "faces_deg": 166.1,
+   "faces": "SSE",
+   "top": [
+    3.05,
+    5.014
+   ],
+   "kind": "glass",
+   "opaque_z": null
+  },
+  {
+   "id": "E02",
+   "label": "Courtyard west glazing",
+   "mode": "glass",
+   "a": [
+    -2.533,
+    8.244
+   ],
+   "b": [
+    -2.913,
+    12.701
+   ],
+   "height": 5.014,
+   "faces_deg": 85.1,
+   "faces": "E",
+   "top": [
+    5.014,
+    4.976
+   ],
+   "kind": "glass",
+   "opaque_z": null
+  },
+  {
+   "id": "E03",
+   "label": "Southwest atrium glazing",
+   "mode": "glass",
+   "a": [
+    -2.913,
+    12.701
+   ],
+   "b": [
+    -5.541,
+    14.899
+   ],
+   "height": 4.976,
+   "faces_deg": 39.9,
+   "faces": "NE",
+   "top": [
+    4.976,
+    4.913
+   ],
+   "kind": "glass",
+   "opaque_z": null
+  },
+  {
+   "id": "E04",
+   "label": "South central atrium glazing",
+   "mode": "glass",
+   "a": [
+    -5.541,
+    14.899
+   ],
+   "b": [
+    -8.146,
+    14.488
+   ],
+   "height": 4.913,
+   "faces_deg": 351.0,
+   "faces": "N",
+   "top": [
+    4.913,
+    4.826
+   ],
+   "kind": "glass",
+   "opaque_z": null
+  },
+  {
+   "id": "E05",
+   "label": "Southeast atrium glazing",
+   "mode": "wood_glass",
+   "a": [
+    -8.146,
+    14.488
+   ],
+   "b": [
+    -8.962,
+    13.106
+   ],
+   "height": 4.826,
+   "faces_deg": 300.6,
+   "faces": "WNW",
+   "top": [
+    4.826,
+    4.713
+   ],
+   "kind": "timber_glass",
+   "timber_height": 1.72,
+   "opaque_z": [
+    0.0,
+    1.72
+   ]
+  },
+  {
+   "id": "E06",
+   "label": "East atrium glazing",
+   "mode": "glass",
+   "a": [
+    -8.962,
+    13.106
+   ],
+   "b": [
+    -9.435,
+    11.801
+   ],
+   "height": 4.713,
+   "faces_deg": 289.9,
+   "faces": "WNW",
+   "top": [
+    4.713,
+    4.575
+   ],
+   "kind": "glass",
+   "opaque_z": null
+  },
+  {
+   "id": "E10",
+   "label": "Atrium ventilation opening",
+   "mode": "glass",
+   "a": [
+    -9.435,
+    11.801
+   ],
+   "b": [
+    -9.735,
+    10.297
+   ],
+   "height": 4.575,
+   "faces_deg": 281.3,
+   "faces": "WNW",
+   "top": [
+    4.575,
+    4.413
+   ],
+   "kind": "glass",
+   "opaque_z": null
+  },
+  {
+   "id": "E11",
+   "label": "v2 reading room partition",
+   "mode": "glass",
+   "a": [
+    1.553,
+    18.718
+   ],
+   "b": [
+    -2.913,
+    12.701
+   ],
+   "height": 4.976,
+   "faces_deg": 126.6,
+   "faces": "SE",
+   "top": [
+    3.05,
+    4.976
+   ],
+   "kind": "glass",
+   "opaque_z": null
+  },
+  {
+   "id": "E12",
+   "label": "v5 partition between R02 and R03",
+   "mode": "glass",
+   "a": [
+    -5.907,
+    22.139
+   ],
+   "b": [
+    -5.541,
+    14.899
+   ],
+   "height": 4.913,
+   "faces_deg": 87.1,
+   "faces": "E",
+   "top": [
+    3.05,
+    4.913
+   ],
+   "kind": "glass",
+   "opaque_z": null
+  }
+ ],
+ "openings": [
+  {
+   "id": "B07",
+   "label": "Northwest exterior brick",
+   "mode": "open",
+   "a": [
+    -11.476,
+    5.291
+   ],
+   "b": [
+    -7.864,
+    4.323
+   ],
+   "height": 2.95,
+   "faces_deg": 195.0,
+   "faces": "SSW"
+  },
+  {
+   "id": "B08",
+   "label": "North short exterior brick",
+   "mode": "open",
+   "a": [
+    -7.864,
+    4.323
+   ],
+   "b": [
+    -5.214,
+    5.348
+   ],
+   "height": 2.95,
+   "faces_deg": 158.9,
+   "faces": "SSE"
+  },
+  {
+   "id": "E07",
+   "label": "Northeast atrium glazing",
+   "mode": "open",
+   "a": [
+    -9.735,
+    10.297
+   ],
+   "b": [
+    -9.451,
+    8.609
+   ],
+   "height": 4.12,
+   "faces_deg": 260.4,
+   "faces": "W"
+  },
+  {
+   "id": "E08",
+   "label": "Northwest atrium glazing",
+   "mode": "open",
+   "a": [
+    -9.451,
+    8.609
+   ],
+   "b": [
+    -5.214,
+    5.348
+   ],
+   "height": 2.95,
+   "faces_deg": 217.6,
+   "faces": "SW"
+  }
+ ],
+ "roofs": [
+  {
+   "id": "R01",
+   "label": "West roof wing",
+   "material": "zinc_metal",
+   "opaque": true,
+   "movable": false,
+   "verts": [
+    [
+     5.756,
+     10.3,
+     2.819
+    ],
+    [
+     -3.406,
+     8.027,
+     5.245
+    ],
+    [
+     -3.449,
+     11.979,
+     5.207
+    ],
+    [
+     2.09,
+     19.44,
+     2.819
+    ]
+   ]
+  },
+  {
+   "id": "R02",
+   "label": "Southwest roof wing",
+   "material": "zinc_metal",
+   "opaque": true,
+   "movable": false,
+   "verts": [
+    [
+     2.09,
+     19.44,
+     2.819
+    ],
+    [
+     -3.449,
+     11.979,
+     5.207
+    ],
+    [
+     -5.495,
+     14.0,
+     5.144
+    ],
+    [
+     -5.952,
+     23.037,
+     2.819
+    ]
+   ]
+  },
+  {
+   "id": "R03",
+   "label": "South roof wing",
+   "material": "zinc_metal",
+   "opaque": true,
+   "movable": false,
+   "verts": [
+    [
+     -5.952,
+     23.037,
+     2.819
+    ],
+    [
+     -5.495,
+     14.0,
+     5.144
+    ],
+    [
+     -7.54,
+     13.823,
+     5.057
+    ],
+    [
+     -13.408,
+     20.254,
+     2.819
+    ]
+   ]
+  },
+  {
+   "id": "R04",
+   "label": "Southeast roof wing",
+   "material": "zinc_metal",
+   "opaque": true,
+   "movable": false,
+   "verts": [
+    [
+     -13.408,
+     20.254,
+     2.819
+    ],
+    [
+     -7.54,
+     13.823,
+     5.057
+    ],
+    [
+     -8.071,
+     12.978,
+     4.944
+    ],
+    [
+     -16.256,
+     14.148,
+     2.819
+    ]
+   ]
+  },
+  {
+   "id": "R05",
+   "label": "East roof wing",
+   "material": "zinc_metal",
+   "opaque": true,
+   "movable": false,
+   "verts": [
+    [
+     -16.256,
+     14.148,
+     2.819
+    ],
+    [
+     -8.071,
+     12.978,
+     4.944
+    ],
+    [
+     -8.667,
+     12.27,
+     4.806
+    ],
+    [
+     -15.271,
+     8.247,
+     2.819
+    ]
+   ]
+  },
+  {
+   "id": "R06",
+   "label": "Northeast roof wing",
+   "material": "zinc_metal",
+   "opaque": true,
+   "movable": true,
+   "verts": [
+    [
+     -15.271,
+     8.247,
+     2.819
+    ],
+    [
+     -8.667,
+     12.27,
+     4.806
+    ],
+    [
+     -9.44,
+     11.147,
+     4.644
+    ],
+    [
+     -11.771,
+     4.44,
+     2.819
+    ]
+   ]
+  },
+  {
+   "id": "R07",
+   "label": "North roof wing",
+   "material": "zinc_metal",
+   "opaque": true,
+   "movable": true,
+   "verts": [
+    [
+     -11.771,
+     4.44,
+     2.819
+    ],
+    [
+     -9.44,
+     11.147,
+     4.644
+    ],
+    [
+     -9.764,
+     9.453,
+     4.456
+    ],
+    [
+     -7.552,
+     3.479,
+     2.819
+    ]
+   ]
+  },
+  {
+   "id": "R08",
+   "label": "Northwest transition roof",
+   "material": "zinc_metal",
+   "opaque": true,
+   "movable": true,
+   "verts": [
+    [
+     -7.552,
+     3.479,
+     2.819
+    ],
+    [
+     -9.764,
+     9.453,
+     4.456
+    ],
+    [
+     -4.501,
+     4.8,
+     2.852
+    ]
+   ]
+  }
+ ],
+ "movable_roof": {
+  "panels": [
+   "R06",
+   "R07",
+   "R08"
+  ],
+  "status": "user 2026-12-07: R07-R08 roof openable, R06 roof openable, R05 roof closed. Mechanism not designed"
+ },
+ "roof_motion": {
+  "pivot": [
+   -6.009,
+   9.613
+  ],
+  "radius": 3.759,
+  "rot_deg": {
+   "R06": -13.51,
+   "R07": -34.41,
+   "R08": -60.94
+  },
+  "pivot_in_courtyard": true,
+  "status": "display only: the centre is the centre of the circle through the three courtyard-side tips; turning each panel by its angle brings the three tips to one point. Not a designed mechanism"
+ },
+ "overhang": {
+  "roof_beyond_structure_m": 0.9,
+  "beam_beyond_column_m": 0.5,
+  "status": "user 2026-12-07: beams run on past the columns on both sides, the roof further than the beams. 0.5 m and 0.9 m are Claude's choice"
+ },
+ "columns": [
+  {
+   "id": "GC01",
+   "xy": [
+    4.883,
+    10.083
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 2.55,
+   "material": "glulam"
+  },
+  {
+   "id": "GC02",
+   "xy": [
+    -2.533,
+    8.244
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 4.514,
+   "material": "glulam"
+  },
+  {
+   "id": "GC03",
+   "xy": [
+    1.553,
+    18.718
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 2.55,
+   "material": "glulam"
+  },
+  {
+   "id": "GC04",
+   "xy": [
+    -2.913,
+    12.701
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 4.476,
+   "material": "glulam"
+  },
+  {
+   "id": "GC05",
+   "xy": [
+    -5.907,
+    22.139
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 2.55,
+   "material": "glulam"
+  },
+  {
+   "id": "GC06",
+   "xy": [
+    -5.541,
+    14.899
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 4.413,
+   "material": "glulam"
+  },
+  {
+   "id": "GC07",
+   "xy": [
+    -12.802,
+    19.59
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 2.55,
+   "material": "glulam"
+  },
+  {
+   "id": "GC08",
+   "xy": [
+    -8.146,
+    14.488
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 4.326,
+   "material": "glulam"
+  },
+  {
+   "id": "GC09",
+   "xy": [
+    -15.365,
+    14.021
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 2.55,
+   "material": "glulam"
+  },
+  {
+   "id": "GC10",
+   "xy": [
+    -8.962,
+    13.106
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 4.213,
+   "material": "glulam"
+  },
+  {
+   "id": "GC11",
+   "xy": [
+    -14.502,
+    8.715
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 2.55,
+   "material": "glulam"
+  },
+  {
+   "id": "GC12",
+   "xy": [
+    -9.435,
+    11.801
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 4.075,
+   "material": "glulam"
+  },
+  {
+   "id": "GC13",
+   "xy": [
+    -11.476,
+    5.291
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 2.55,
+   "material": "glulam"
+  },
+  {
+   "id": "GC14",
+   "xy": [
+    -9.735,
+    10.297
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 3.913,
+   "material": "glulam"
+  },
+  {
+   "id": "GC15",
+   "xy": [
+    -7.864,
+    4.323
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 2.55,
+   "material": "glulam"
+  },
+  {
+   "id": "GC16",
+   "xy": [
+    -9.451,
+    8.609
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 3.725,
+   "material": "glulam"
+  },
+  {
+   "id": "GC17",
+   "xy": [
+    -5.214,
+    5.348
+   ],
+   "size": [
+    0.2,
+    0.2
+   ],
+   "height": 2.55,
+   "material": "glulam"
+  }
+ ],
+ "beams": [
+  {
+   "id": "GB_ridge_R01",
+   "a": [
+    5.368,
+    10.203,
+    2.921
+   ],
+   "b": [
+    -3.018,
+    8.123,
+    5.143
+   ],
+   "depth": 0.42,
+   "width": 0.2,
+   "role": "ridge beam: runs on past both columns"
+  },
+  {
+   "id": "GB_ridge_R02",
+   "a": [
+    1.851,
+    19.119,
+    2.921
+   ],
+   "b": [
+    -3.211,
+    12.3,
+    5.105
+   ],
+   "depth": 0.42,
+   "width": 0.2,
+   "role": "ridge beam: runs on past both columns"
+  },
+  {
+   "id": "GB_ridge_R03",
+   "a": [
+    -5.932,
+    22.638,
+    2.921
+   ],
+   "b": [
+    -5.516,
+    14.4,
+    5.042
+   ],
+   "depth": 0.42,
+   "width": 0.2,
+   "role": "ridge beam: runs on past both columns"
+  },
+  {
+   "id": "GB_ridge_R04",
+   "a": [
+    -13.139,
+    19.959,
+    2.921
+   ],
+   "b": [
+    -7.809,
+    14.118,
+    4.955
+   ],
+   "depth": 0.42,
+   "width": 0.2,
+   "role": "ridge beam: runs on past both columns"
+  },
+  {
+   "id": "GB_ridge_R05",
+   "a": [
+    -15.86,
+    14.092,
+    2.921
+   ],
+   "b": [
+    -8.467,
+    13.035,
+    4.842
+   ],
+   "depth": 0.42,
+   "width": 0.2,
+   "role": "ridge beam: runs on past both columns"
+  },
+  {
+   "id": "GB_ridge_R06",
+   "a": [
+    -14.929,
+    8.455,
+    2.921
+   ],
+   "b": [
+    -9.008,
+    12.062,
+    4.704
+   ],
+   "depth": 0.42,
+   "width": 0.2,
+   "role": "ridge beam: runs on past both columns"
+  },
+  {
+   "id": "GB_ridge_R07",
+   "a": [
+    -11.64,
+    4.818,
+    2.921
+   ],
+   "b": [
+    -9.571,
+    10.769,
+    4.542
+   ],
+   "depth": 0.42,
+   "width": 0.2,
+   "role": "ridge beam: runs on past both columns"
+  },
+  {
+   "id": "GB_ridge_R08",
+   "a": [
+    -7.691,
+    3.854,
+    2.921
+   ],
+   "b": [
+    -9.625,
+    9.078,
+    4.354
+   ],
+   "depth": 0.42,
+   "width": 0.2,
+   "role": "ridge beam: runs on past both columns"
+  },
+  {
+   "id": "GB_eave_R07",
+   "a": [
+    -11.476,
+    5.291,
+    3.05
+   ],
+   "b": [
+    -7.864,
+    4.323,
+    3.05
+   ],
+   "depth": 0.42,
+   "width": 0.2,
+   "role": "eave beam on the line of the removed outer wall"
+  },
+  {
+   "id": "GB_court_R07",
+   "a": [
+    -9.735,
+    10.297,
+    4.413
+   ],
+   "b": [
+    -9.451,
+    8.609,
+    4.225
+   ],
+   "depth": 0.42,
+   "width": 0.2,
+   "role": "beam on the line of the removed courtyard wall"
+  },
+  {
+   "id": "GB_eave_R08",
+   "a": [
+    -7.864,
+    4.323,
+    3.05
+   ],
+   "b": [
+    -5.214,
+    5.348,
+    3.05
+   ],
+   "depth": 0.42,
+   "width": 0.2,
+   "role": "eave beam on the line of the removed outer wall"
+  },
+  {
+   "id": "GB_court_R08",
+   "a": [
+    -9.451,
+    8.609,
+    4.225
+   ],
+   "b": [
+    -5.214,
+    5.348,
+    3.05
+   ],
+   "depth": 0.42,
+   "width": 0.2,
+   "role": "beam on the line of the removed courtyard wall"
+  }
+ ],
+ "frame_status": "user 2026-12-07: glulam columns and beams under every ridge and under R07-R08; beams as wide as the columns, columns stop under the beams. Layout, the 0.20 m square column and the 0.42 m beam depth (from the concept section) are Claude's proposal; nothing is structurally checked. The four concrete columns of the reconstruction are replaced by these in the display",
+ "zones": [
+  {
+   "id": "Z_outdoor",
+   "activity": "none",
+   "label_en": "R07–R08 · outdoor, roof only",
+   "label_zh": "R07–R08 · 完全室外，只有屋顶",
+   "met": null,
+   "met_note": null,
+   "type": "no outer wall, no courtyard wall · glulam columns and beams · the roof can open",
+   "source": "user 2026-12-07",
+   "kind": "roofed",
+   "polygons": [
+    [
+     [
+      -11.476,
+      5.291
+     ],
+     [
+      -9.735,
+      10.297
+     ],
+     [
+      -9.451,
+      8.609
+     ],
+     [
+      -7.864,
+      4.323
+     ]
+    ],
+    [
+     [
+      -7.864,
+      4.323
+     ],
+     [
+      -9.451,
+      8.609
+     ],
+     [
+      -5.214,
+      5.348
+     ]
+    ]
+   ],
+   "roof_panels": [
+    "R07",
+    "R08"
+   ],
+   "movable_roof": [
+    "R07",
+    "R08"
+   ],
+   "space_class": "outdoor",
+   "tint": "3df2ff",
+   "look": null
+  },
+  {
+   "id": "Z_flex",
+   "activity": "none",
+   "label_en": "R05–R06 · openable outer wall",
+   "label_zh": "R05–R06 · 外墙可开",
+   "met": null,
+   "met_note": null,
+   "type": "outer glass (B05–B06) can open · glass to the courtyard · R06 roof can open, R05 roof fixed",
+   "source": "user 2026-12-07",
+   "kind": "roofed",
+   "polygons": [
+    [
+     [
+      -15.365,
+      14.021
+     ],
+     [
+      -8.962,
+      13.106
+     ],
+     [
+      -9.435,
+      11.801
+     ],
+     [
+      -14.502,
+      8.715
+     ]
+    ],
+    [
+     [
+      -14.502,
+      8.715
+     ],
+     [
+      -9.435,
+      11.801
+     ],
+     [
+      -9.735,
+      10.297
+     ],
+     [
+      -11.476,
+      5.291
+     ]
+    ]
+   ],
+   "roof_panels": [
+    "R05",
+    "R06"
+   ],
+   "movable_roof": [
+    "R06"
+   ],
+   "space_class": "adjustable",
+   "tint": "ffe24a",
+   "look": null
+  },
+  {
+   "id": "Z_asis",
+   "activity": "none",
+   "label_en": "R03–R04 · as it is",
+   "label_zh": "R03–R04 · 保持现状",
+   "met": null,
+   "met_note": null,
+   "type": "brick behind · glass to the courtyard · fixed roof",
+   "source": "user 2026-12-07",
+   "kind": "roofed",
+   "polygons": [
+    [
+     [
+      -5.907,
+      22.139
+     ],
+     [
+      -5.541,
+      14.899
+     ],
+     [
+      -8.146,
+      14.488
+     ],
+     [
+      -12.802,
+      19.59
+     ]
+    ],
+    [
+     [
+      -12.802,
+      19.59
+     ],
+     [
+      -8.146,
+      14.488
+     ],
+     [
+      -8.962,
+      13.106
+     ],
+     [
+      -15.365,
+      14.021
+     ]
+    ]
+   ],
+   "roof_panels": [
+    "R03",
+    "R04"
+   ],
+   "movable_roof": [],
+   "space_class": "as_is",
+   "tint": "ff9fd6",
+   "look": null
+  },
+  {
+   "id": "Z_conditioned",
+   "activity": "sit_read",
+   "label_en": "R02 · conditioned room (reading, low intensity)",
+   "label_zh": "R02 · conditioned（有空调供暖）的房间，留给阅读这类低强度活动",
+   "met": null,
+   "met_note": null,
+   "type": "closed on four sides: brick, glass to the courtyard, two partitions · assumed conditioned · not computed",
+   "source": "user 2026-12-07; the new partition E12 is Claude's addition",
+   "kind": "roofed",
+   "polygons": [
+    [
+     [
+      1.553,
+      18.718
+     ],
+     [
+      -2.913,
+      12.701
+     ],
+     [
+      -5.541,
+      14.899
+     ],
+     [
+      -5.907,
+      22.139
+     ]
+    ]
+   ],
+   "roof_panels": [
+    "R02"
+   ],
+   "movable_roof": [],
+   "space_class": "conditioned",
+   "tint": "ff6a3d",
+   "look": null
+  },
+  {
+   "id": "Z_tempered",
+   "activity": "none",
+   "label_en": "R01 · tempered room, not conditioned",
+   "label_zh": "R01 · tempered（缓冲）空间，没有空调供暖",
+   "met": null,
+   "met_note": null,
+   "type": "closed, walls as in v4 · passive strategy to be designed (e.g. a wall that reflects or radiates the sun)",
+   "source": "user 2026-12-07; keeping the v4 walls of R01 is Claude's reading",
+   "kind": "roofed",
+   "polygons": [
+    [
+     [
+      4.883,
+      10.083
+     ],
+     [
+      -2.533,
+      8.244
+     ],
+     [
+      -2.913,
+      12.701
+     ],
+     [
+      1.553,
+      18.718
+     ]
+    ]
+   ],
+   "roof_panels": [
+    "R01"
+   ],
+   "movable_roof": [],
+   "space_class": "tempered",
+   "tint": "7dffb0",
+   "look": null
+  },
+  {
+   "id": "Z_court",
+   "activity": "none",
+   "label_en": "Courtyard · open to R07–R08",
+   "label_zh": "院子 · 和 R07–R08 连通",
+   "met": null,
+   "met_note": null,
+   "type": "no roof · no wall between it and R07–R08",
+   "source": "follows from the removed walls; the user did not mention the courtyard",
+   "kind": "courtyard",
+   "polygons": [
+    [
+     [
+      -2.533,
+      8.244
+     ],
+     [
+      -2.913,
+      12.701
+     ],
+     [
+      -5.541,
+      14.899
+     ],
+     [
+      -8.146,
+      14.488
+     ],
+     [
+      -8.962,
+      13.106
+     ],
+     [
+      -9.435,
+      11.801
+     ],
+     [
+      -9.735,
+      10.297
+     ],
+     [
+      -9.451,
+      8.609
+     ],
+     [
+      -5.214,
+      5.348
+     ]
+    ]
+   ],
+   "roof_panels": [],
+   "movable_roof": [],
+   "space_class": "courtyard",
+   "tint": null,
+   "look": null
+  }
+ ],
+ "look": null,
+ "openable_walls": [
+  "B05",
+  "B06"
+ ],
+ "open_questions": [
+  "R01: kept closed with the v4 walls (sun-side glass E01, courtyard glass E02, brick B01, partition E11). Is that what 'tempered' means here?",
+  "R02: closed with a new glass partition E12 on the R02/R03 line. Glass or solid?",
+  "R06: its courtyard side was the open ventilation gap E10 in v4; it is drawn as glass now. Is that right?",
+  "Glulam frame: one beam under each ridge with a column at both ends, plus eave and courtyard-edge beams at R07-R08. Layout and sizes are Claude's proposal.",
+  "Overhangs: ridge beams run 0.5 m past the columns at both ends, the roof 0.9 m. The eave drops to about 2.8 m. Lengths are Claude's choice.",
+  "Roof movement: R06-R08 turn about one centre in the courtyard until their courtyard-side tips meet. Display only, not a designed mechanism.",
+  "Activities: only reading (R02) is placed; the other spaces have no activity assigned yet."
+ ]
+}

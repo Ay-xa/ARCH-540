@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Just Enough — a design aid for climatic protection</title>
+<meta name="description" content="Just Enough is a design aid that asks how little building a place needs to be comfortable for what people do there. ARCH 540 final project, UBC SALA, December 2026.">
+<meta property="og:title" content="Just Enough — a design aid for climatic protection">
+<meta property="og:description" content="How little building does a place need to be comfortable for what people do there?">
+<meta property="og:image" content="img/a1-site.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0c26'/%3E%3Cpath d='M6 22 16 27 26 22M6 22V12l10-5 10 5v10M16 17v10M6 12l10 5 10-5' fill='none' stroke='%23ff9fd6' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0c26;--bg2:#0d1034;--ink:#cfd6ff;--hi:#f3f5ff;--dim:#6b74b8;--dim2:#8f98d6;--line:#232a6b;
+  --wind:#3df2ff;--sun:#ffe24a;--bld:#8a63ff;--enc:#ff9fd6;--ai:#b79cff;--ev:#9dffb8;
+  --serif:"Source Serif 4","Source Serif Pro",Charter,"Iowan Old Style",Georgia,serif;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;
+  --measure:40rem;--wide:74rem;--pad:clamp(1.15rem,4vw,3rem);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:4.5rem;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:clamp(1.06rem,.98rem + .35vw,1.22rem);line-height:1.62;font-optical-sizing:auto;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img,svg,video{max-width:100%;display:block}
+[hidden]{display:none!important}
+img{height:auto}
+a{color:var(--hi);text-decoration-color:var(--dim);text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{text-decoration-color:var(--wind);color:#fff}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.skip{position:absolute;left:-999px;top:0;background:#fff;color:#000;padding:.5rem 1rem;z-index:99;font-family:var(--mono);font-size:.8rem}
+.skip:focus{left:0}
+p{margin:0 0 1.05em}
+strong{color:var(--hi);font-weight:600}
+em{font-style:italic}
+h1,h2,h3,h4{margin:0;color:var(--hi);font-weight:400;line-height:1.08;letter-spacing:-.012em}
+.mono,.eyebrow,.tag,.btn,nav,figcaption .k,table,.fact .n,.kv{font-family:var(--mono)}
+
+/* ---------- top bar ---------- */
+#bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:1.2rem;padding:.55rem var(--pad);background:rgba(10,12,38,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.74rem;letter-spacing:.08em}
+#bar .brand{color:#fff;font-weight:700;letter-spacing:.2em;text-decoration:none;white-space:nowrap}
+#bar nav{display:flex;gap:1.1rem;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+#bar nav::-webkit-scrollbar{display:none}
+#bar nav a{color:var(--dim2);text-decoration:none;padding:.3rem 0;border-bottom:1px solid transparent}
+#bar nav a:hover,#bar nav a[aria-current=true]{color:#fff;border-color:var(--wind)}
+#bar nav a i{font-style:normal;color:var(--dim);margin-right:.4em}
+.btn{display:inline-flex;align-items:center;gap:.6em;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;padding:.72em 1.15em;border:1px solid var(--line);color:var(--ink);background:rgba(10,12,38,.6);white-space:nowrap;transition:border-color .15s,box-shadow .15s,background .15s}
+.btn:hover{border-color:var(--wind);color:#fff}
+.btn.go{background:var(--enc);border-color:var(--enc);color:#0a0c26;font-weight:700;box-shadow:0 0 22px rgba(255,159,214,.28)}
+.btn.go:hover{background:#ffc0e3;color:#0a0c26;box-shadow:0 0 30px rgba(255,159,214,.5)}
+#bar .btn{padding:.5em .9em;font-size:.7rem}
+@media (max-width:760px){#bar nav{display:none}#bar{justify-content:space-between}}
+
+/* ---------- layout ---------- */
+.wrap{max-width:calc(var(--wide) + 2*var(--pad));margin:0 auto;padding:0 var(--pad)}
+.col{max-width:var(--measure)}
+section{padding:clamp(4rem,9vw,7.5rem) 0 0}
+.eyebrow{display:flex;align-items:center;gap:.9rem;font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim2);margin-bottom:1.5rem}
+.eyebrow b{color:var(--wind);font-weight:400}
+.eyebrow::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+h2{font-size:clamp(2rem,1.3rem + 3vw,3.5rem);font-weight:300;margin-bottom:1.6rem;max-width:20ch;text-wrap:balance}
+h3{font-size:clamp(1.35rem,1.1rem + .9vw,1.8rem);margin:2.6rem 0 .8rem;text-wrap:balance}
+h4{font-family:var(--mono);font-size:.76rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim2);margin:0 0 .7rem;font-weight:400}
+.lead{font-size:1.22em;line-height:1.5;color:var(--hi);font-weight:350}
+.note{font-family:var(--mono);font-size:.72rem;line-height:1.6;letter-spacing:.03em;color:var(--dim2)}
+.c-wind{color:var(--wind)}.c-sun{color:var(--sun)}.c-enc{color:var(--enc)}.c-ai{color:var(--ai)}.c-ev{color:var(--ev)}
+
+/* ---------- hero ---------- */
+#top{padding-top:clamp(3rem,8vw,6.5rem);position:relative}
+#top::before{content:"";position:absolute;inset:0 0 auto 0;height:38rem;pointer-events:none;
+  background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 4rem,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/4rem 100%;
+  opacity:.35;-webkit-mask-image:radial-gradient(ellipse 70% 90% at 78% 0,#000,transparent 72%);mask-image:radial-gradient(ellipse 70% 90% at 78% 0,#000,transparent 72%)}
+#top .wrap{position:relative}
+.kicker{font-family:var(--mono);font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim2);margin-bottom:1.6rem}
+h1{font-size:clamp(3.6rem,1.6rem + 10.5vw,10.5rem);font-weight:200;letter-spacing:-.035em;line-height:.9;margin:0 0 2.2rem -.04em}
+h1 span{display:inline-block}
+h1 .e{font-style:italic;font-weight:300;color:var(--enc);text-shadow:0 0 38px rgba(255,159,214,.35)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(2rem,5vw,5rem);align-items:end}
+.statement{font-size:clamp(1.45rem,1.1rem + 1.6vw,2.25rem);line-height:1.25;color:var(--hi);font-weight:300;margin-bottom:1.4rem;text-wrap:balance;max-width:26ch}
+.hero-side{border-left:1px solid var(--line);padding-left:clamp(1rem,2vw,1.8rem);font-family:var(--mono);font-size:.76rem;line-height:1.75;letter-spacing:.03em;color:var(--dim2)}
+.hero-side b{color:var(--ink);font-weight:400}
+.hero-side a{color:var(--ink)}
+.hero-side .who{color:var(--hi);font-size:.86rem;letter-spacing:.06em}
+.hero-side p{margin-bottom:1.1em}
+.cta{display:flex;flex-wrap:wrap;gap:.7rem;margin:2rem 0 0}
+.status{display:flex;gap:.8rem;align-items:baseline;margin-top:1.6rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.04em;color:var(--dim2);line-height:1.6;max-width:var(--measure)}
+.chip{flex:none;color:var(--sun);border:1px solid currentColor;padding:.05em .55em;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase}
+@media (max-width:860px){.hero-grid{grid-template-columns:1fr}.hero-side{border-left:0;border-top:1px solid var(--line);padding:1.2rem 0 0}}
+
+/* ---------- gradient of protection ---------- */
+.stages{list-style:none;margin:clamp(2.5rem,6vw,4.5rem) 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
+.stages li{padding:0 .9rem 0 0;position:relative}
+.stages svg{width:100%;max-width:11rem;height:auto;overflow:visible}
+.stages .nm{font-family:var(--mono);font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--hi);margin:.4rem 0 .25rem;display:flex;gap:.6em;align-items:baseline}
+.stages .nm i{font-style:normal;color:var(--dim)}
+.stages .df{font-size:.86rem;line-height:1.4;color:var(--dim2);max-width:17ch}
+.g-ground{fill:none;stroke:var(--dim);stroke-width:1;stroke-dasharray:2 3}
+.g-wall{fill:var(--enc);fill-opacity:.09;stroke:var(--enc);stroke-width:1.3;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(255,159,214,.7))}
+.g-hid{fill:none;stroke:var(--enc);stroke-opacity:.35;stroke-width:.8;stroke-dasharray:2 3}
+.g-post{stroke:var(--enc);stroke-opacity:.6;stroke-width:1;fill:none}
+.g-wind{fill:none;stroke:var(--wind);stroke-width:1.3;stroke-linecap:round;stroke-dasharray:7 5;filter:drop-shadow(0 0 4px var(--wind))}
+.g-mech{fill:var(--sun);fill-opacity:.14;stroke:var(--sun);stroke-width:1.2;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(255,226,74,.7))}
+.g-dot{fill:var(--hi)}
+@media (prefers-reduced-motion:no-preference){.g-wind{animation:wind 2.6s linear infinite}}
+@keyframes wind{to{stroke-dashoffset:-24}}
+.scale{display:flex;align-items:center;gap:1rem;margin-top:1.6rem;font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim2)}
+.scale::before{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--wind),var(--enc) 60%,var(--sun))}
+.scale span:first-child{order:-1}
+@media (max-width:820px){
+  .stages{grid-template-columns:1fr;gap:.2rem}
+  .stages li{display:grid;grid-template-columns:5.6rem 1fr;gap:1rem;align-items:center;padding:.5rem 0;border-top:1px solid var(--line)}
+  .stages .df{max-width:none}
+  .stages svg{grid-row:1/3}
+  .stages .nm{margin:0;align-self:end}.stages .df{align-self:start}
+}
+
+/* ---------- facts ---------- */
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:2.2rem 0;border-top:1px solid var(--line);max-width:var(--measure)}
+.fact{padding:1.1rem 1.2rem 1.1rem 0;border-bottom:1px solid var(--line)}
+.fact+.fact{padding-left:1.2rem;border-left:1px solid var(--line)}
+.fact .n{font-size:1.9rem;letter-spacing:-.02em;color:var(--hi);line-height:1.1}
+.fact .n small{font-size:.5em;color:var(--dim2);letter-spacing:.06em}
+.fact p{font-size:.86rem;line-height:1.45;color:var(--dim2);margin:.4rem 0 0}
+@media (max-width:520px){.facts{grid-template-columns:1fr}.fact+.fact{padding-left:0;border-left:0}}
+blockquote{margin:2.2rem 0;padding:0 0 0 1.4rem;border-left:2px solid var(--enc);font-size:1.28em;line-height:1.42;color:var(--hi);font-weight:300;font-style:italic;max-width:34ch;text-wrap:pretty}
+blockquote footer{font-family:var(--mono);font-style:normal;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim2);margin-top:.9rem}
+
+/* ---------- figures ---------- */
+figure{margin:0}
+.shot{border:1px solid var(--line);background:#070920;position:relative}
+.shot::before,.shot::after{content:"";position:absolute;width:10px;height:10px;border:1px solid var(--dim2);pointer-events:none}
+.shot::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.shot::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+.shot img{width:100%}
+.logic{margin:2.2rem 0 3rem}
+.logic-frame{aspect-ratio:16/10}
+.logic-frame iframe{display:block;width:100%;height:100%;border:0}
+
+.shot a{display:block}
+figcaption{font-size:.9rem;line-height:1.5;color:var(--dim2);margin-top:.8rem;max-width:46rem}
+figcaption .k{display:block;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-bottom:.25rem}
+figcaption b{color:var(--ink);font-weight:600}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1rem,2.4vw,2rem)}
+@media (max-width:760px){.pair{grid-template-columns:1fr;gap:1.8rem}}
+.light{background:#fbfaf7;padding:clamp(.6rem,2vw,1.6rem)}
+
+/* ---------- video ---------- */
+.stage{position:relative;border:1px solid var(--line);background:#070920;aspect-ratio:16/10;overflow:hidden}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#070920}
+.stage .poster{position:absolute;inset:0;display:grid;place-items:center;text-decoration:none;width:100%;padding:0;border:0;background:none;cursor:pointer;font:inherit;color:inherit}
+.stage .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.78;transition:opacity .25s,transform .6s}
+.stage .poster:hover img{opacity:1}
+.stage .poster::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(10,12,38,.1),rgba(10,12,38,.72))}
+.stage .poster .btn{position:relative;z-index:1;font-size:.86rem;padding:1em 1.5em}
+.stage .poster .sub{position:absolute;z-index:1;left:0;right:0;bottom:1.1rem;text-align:center;font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.demo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(15rem,21rem);gap:clamp(1.5rem,4vw,3.5rem);align-items:start}
+@media (max-width:980px){.demo-grid{grid-template-columns:1fr}}
+ol.sixty{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.sixty li{counter-increment:s;display:grid;grid-template-columns:2.4rem 1fr;padding:.7rem 0;border-top:1px solid var(--line);font-size:.95rem;line-height:1.45}
+ol.sixty li::before{content:counter(s,decimal-leading-zero);font-family:var(--mono);font-size:.72rem;color:var(--wind);letter-spacing:.08em;padding-top:.25em}
+
+/* ---------- entries ---------- */
+.entries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1rem,2.4vw,2rem);margin-top:2rem}
+.entry{border-top:1px solid var(--enc);padding-top:1.1rem}
+.entry .tag{font-size:.72rem;letter-spacing:.22em;color:var(--enc);text-transform:uppercase}
+.entry h3{margin:.3rem 0 .6rem}
+.flow{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;color:var(--ink);display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-bottom:.6rem}
+.flow span{border:1px solid var(--line);padding:.25em .6em}
+.flow i{font-style:normal;color:var(--dim)}
+.entry svg{width:100%;height:auto;margin:.4rem 0}
+.entry p{font-size:.96rem;line-height:1.5;color:var(--ink);margin:0}
+.entry p+p{margin-top:.5rem;color:var(--dim2);font-size:.88rem}
+@media (max-width:760px){.entries{grid-template-columns:1fr}}
+
+/* ---------- loop ---------- */
+.loop{list-style:none;margin:2.4rem 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);position:relative}
+.loop li{padding:1.1rem 1rem 1.3rem 0;position:relative}
+.loop li+li{padding-left:1rem;border-left:1px solid var(--line)}
+.loop li::before{content:"";position:absolute;top:-4px;left:0;width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.loop li+li::before{left:-4px}
+.loop .n{font-family:var(--mono);font-size:.68rem;color:var(--dim);letter-spacing:.1em}
+.loop .v{font-family:var(--mono);font-size:.95rem;letter-spacing:.14em;color:var(--c);margin:.15rem 0 .2rem;text-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
+.loop .w{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2);margin-bottom:.6rem}
+.loop p{font-size:.88rem;line-height:1.42;margin:0;color:var(--ink)}
+.back{display:flex;align-items:center;gap:1rem;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2);border:1px solid var(--line);border-top:0;padding:.7rem 1rem;margin-left:33.33%;position:relative}
+.back b{color:var(--ev);font-weight:400}.back u{text-decoration:none;color:var(--enc)}
+.back::before{content:"↰";position:absolute;left:-.45em;top:-1.15em;color:var(--dim2);font-size:1rem}
+.roles{display:flex;flex-wrap:wrap;gap:1.4rem;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2);margin-top:1.2rem}
+.roles i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);margin-right:.55em}
+@media (max-width:980px){
+  .loop{grid-template-columns:1fr;border-top:0;border-left:1px solid var(--line);margin-left:4px}
+  .loop li,.loop li+li{padding:.2rem 0 1.3rem 1.3rem;border-left:0}
+  .loop li::before,.loop li+li::before{left:-4px;top:.55rem}
+  .back{margin-left:4px;border:0;border-left:1px dashed var(--line);padding:.2rem 0 .2rem 1.3rem;flex-wrap:wrap;gap:.3rem 1rem}
+  .back::before{display:none}
+}
+.reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,2.4vw,2rem);margin-top:1.4rem}
+.reads>div{border-top:1px solid var(--c);padding-top:.9rem}
+.reads h4{color:var(--c)}
+.reads p{font-size:.95rem;line-height:1.5;margin:0}
+@media (max-width:760px){.reads{grid-template-columns:1fr}}
+.two{display:grid;grid-template-columns:minmax(0,var(--measure)) minmax(0,1fr);gap:clamp(1.5rem,4vw,4rem);align-items:start}
+@media (max-width:980px){.two{grid-template-columns:1fr}}
+.anat{list-style:none;margin:0;padding:0;font-size:.92rem;line-height:1.45}
+.anat li{display:grid;grid-template-columns:7.2rem 1fr;gap:.8rem;padding:.65rem 0;border-top:1px solid var(--line)}
+.anat b{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ai);font-weight:400;padding-top:.25em}
+
+/* ---------- walkthrough ---------- */
+.walk{margin-top:3rem}
+.step{display:grid;grid-template-columns:minmax(0,19rem) minmax(0,1fr);gap:clamp(1.2rem,3.5vw,3.5rem);padding:clamp(1.8rem,4vw,3rem) 0;border-top:1px solid var(--line);align-items:start}
+.step .txt{position:sticky;top:5rem}
+.step .tag{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim2);display:flex;flex-wrap:wrap;gap:.5em .9em;margin-bottom:.7rem}
+.step .tag b{color:var(--c,var(--wind));font-weight:400}
+.step h3{margin:0 0 .7rem;font-size:clamp(1.3rem,1.1rem + .7vw,1.65rem)}
+.step p{font-size:.98rem;line-height:1.55;margin-bottom:.8em}
+.step .figs{display:grid;gap:clamp(1.6rem,3vw,2.6rem)}
+.step .figs.pair{grid-template-columns:1fr}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);margin:1rem 0 .4rem;font-size:.7rem;letter-spacing:.04em}
+.kv div{padding:.5rem .55rem;border-left:1px solid var(--line);color:var(--dim2);line-height:1.35}
+.kv div:first-child{border-left:0}
+.kv b{display:block;font-size:1.25rem;color:var(--sun);font-weight:400;letter-spacing:-.01em}
+.kv b small{font-size:.55em;color:var(--dim2)}
+@media (max-width:980px){.step{grid-template-columns:1fr}.step .txt{position:static;max-width:var(--measure)}}
+
+/* ---------- real / not yet ---------- */
+.ledger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(1.5rem,4vw,4rem);margin-top:2.2rem}
+.ledger>div{border-top:1px solid var(--c);padding:1rem 0 1.6rem}
+.ledger h3{font-family:var(--mono);font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;color:var(--c);margin:0 0 .8rem;font-weight:400}
+.ledger ul{margin:0;padding:0;list-style:none}
+.ledger li{font-size:.96rem;line-height:1.5;padding:.55rem 0 .55rem 1.3rem;position:relative;border-top:1px solid rgba(35,42,107,.7)}
+.ledger li:first-child{border-top:0}
+.ledger li::before{content:"";position:absolute;left:0;top:1.05em;width:7px;height:7px;border:1px solid var(--c);border-radius:50%}
+.ledger .on li::before{background:var(--c);box-shadow:0 0 8px var(--c)}
+@media (max-width:760px){.ledger{grid-template-columns:1fr}}
+
+/* ---------- tables ---------- */
+.tbl{overflow-x:auto;margin:1.4rem 0 .6rem;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:.74rem;letter-spacing:.02em;min-width:36rem}
+th,td{text-align:left;padding:.5rem .75rem;border-top:1px solid var(--line);white-space:nowrap}
+thead th{border-top:0;color:var(--dim2);font-weight:400;letter-spacing:.12em;text-transform:uppercase;font-size:.66rem}
+td.r,th.r{text-align:right}
+tr.demo td:first-child{color:var(--hi)}
+tr.demo td:first-child::after{content:" ●";color:var(--ev);font-size:.7em}
+.src{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;padding:.05em .5em;border:1px dashed currentColor}
+.src.l{color:var(--ev)}.src.d{color:var(--enc)}.src.a{color:var(--dim2)}
+dl.meth{margin:1.6rem 0 0;display:grid;grid-template-columns:9.5rem 1fr;gap:0;max-width:52rem}
+dl.meth dt{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--wind);padding:.9rem 1rem .9rem 0;border-top:1px solid var(--line)}
+dl.meth dd{margin:0;padding:.8rem 0;border-top:1px solid var(--line);font-size:.98rem;line-height:1.55}
+@media (max-width:620px){dl.meth{grid-template-columns:1fr}dl.meth dd{border-top:0;padding-top:0}dl.meth dt{padding-bottom:.3rem}}
+ul.plain{margin:0 0 1em;padding-left:1.1em}
+ul.plain li{margin-bottom:.45em}
+ul.plain li::marker{color:var(--dim)}
+
+body>footer{margin-top:clamp(5rem,10vw,8rem);border-top:1px solid var(--line);padding:2.4rem 0 3.5rem;font-family:var(--mono);font-size:.74rem;line-height:1.8;letter-spacing:.03em;color:var(--dim2)}
+body>footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2rem}
+body>footer h4{margin-bottom:.5rem}
+body>footer p{margin:0 0 .8em}
+body>footer a{color:var(--ink)}
+@media (max-width:760px){body>footer .cols{grid-template-columns:1fr}}
+.refs{font-size:.84rem;line-height:1.5;color:var(--dim2);padding-left:1.2em;max-width:52rem}
+.refs li{margin-bottom:.5em}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header id="bar">
+  <a class="brand" href="#top">JUST ENOUGH</a>
+  <nav aria-label="Sections">
+    <a href="#idea"><i>01</i>Idea</a>
+    <a href="#demo"><i>02</i>Demo</a>
+    <a href="#how"><i>03</i>How it works</a>
+    <a href="#entry-a"><i>04</i>A park</a>
+    <a href="#entry-b"><i>05</i>A pavilion</a>
+    <a href="#status"><i>06</i>Real / not yet</a>
+    <a href="#method"><i>07</i>Method</a>
+    <a href="#credits"><i>08</i>Credits</a>
+  </nav>
+  <a class="btn go" href="../Assignment_2/02_Prototypes/Version_03/tool/index.html">Open the tool <span aria-hidden="true">→</span></a>
+</header>
+
+<main id="main">
+
+<!-- ================= HERO ================= -->
+<section id="top">
+  <div class="wrap">
+    <p class="kicker">A design aid for climatic protection · ARCH 540 final project</p>
+    <h1><span>Just</span> <span class="e">Enough</span></h1>
+    <div class="hero-grid">
+      <div>
+        <p class="statement">How little building does a place need to be comfortable for what people do there?</p>
+        <p class="col">Just Enough is a web tool for designers at the early stage of a project. It reads a site, a space and an activity, counts the winter hours in which the place already suits that activity, and shows where it falls short and why. From that evidence it proposes the smallest next move, such as using the ground that already works, moving the activity, adding one wall or opening a roof, and then counts again to see whether the move helped.</p>
+        <div class="cta">
+          <a class="btn go" href="../Assignment_2/02_Prototypes/Version_03/tool/index.html">Open the tool <span aria-hidden="true">→</span></a>
+          <a class="btn" href="#demo">Watch the demo</a>
+          <a class="btn" href="https://github.com/Ay-xa/ARCH-540">Repository</a>
+        </div>
+        <p class="status"><span class="chip">Demo Mode</span><span>The public tool replays results that were computed beforehand. Nothing is simulated live in the browser. <a href="#status">What is real, and what is not yet</a>.</span></p>
+      </div>
+      <div class="hero-side">
+        <!-- AUTHOR LINE: confirm -->
+        <!-- This is the only place where the name, affiliation and email are written. The credits and the footer copy them from here. -->
+        <p class="who" id="author-name">Ayden He</p>
+        <p><span id="author-aff">M.Arch, UBC School of Architecture and Landscape Architecture</span><br>ARCH 540, Fall 2026<br><a id="author-mail" href="mailto:hhe34@student.ubc.ca">hhe34@student.ubc.ca</a></p>
+        <!-- /AUTHOR LINE -->
+        <p><b>Demo site</b> Emery Barnes Park, Vancouver<br><b>Design window</b> winter, December to February, midday, 360 hours<br><b>Comfort measure</b> PET, Physiological Equivalent Temperature</p>
+      </div>
+    </div>
+
+    <ol class="stages" aria-label="Five stages of climatic protection, from least to most building">
+      <li><svg viewBox="-62 -58 124 122" role="img" aria-label="Exposed: an open patch of ground with wind passing across it."><polygon class="g-ground" points="0.0,0.0 45.0,26.0 0.0,52.0 -45.0,26.0"/><polyline class="g-wind" points="-69.8,-28.6 61.9,47.5"/></svg><div class="nm"><i>1</i>Exposed</div><div class="df">No roof, no walls. The weather as it is.</div></li>
+      <li><svg viewBox="-62 -58 124 122" role="img" aria-label="Protected: one wall stops the wind."><polygon class="g-ground" points="0.0,0.0 45.0,26.0 0.0,52.0 -45.0,26.0"/><polyline class="g-wind" points="-69.8,-28.6 -25.9,-3.3"/><polygon class="g-wall" points="0.0,0.0 -45.0,26.0 -45.0,-13.0 0.0,-39.0"/></svg><div class="nm"><i>2</i>Protected</div><div class="df">A wall against the wind.</div></li>
+      <li><svg viewBox="-62 -58 124 122" role="img" aria-label="Buffered: a roof and two walls."><polygon class="g-ground" points="0.0,0.0 45.0,26.0 0.0,52.0 -45.0,26.0"/><polyline class="g-wind" points="-69.8,-28.6 -25.9,-3.3"/><polygon class="g-wall" points="0.0,0.0 -45.0,26.0 -45.0,-13.0 0.0,-39.0"/><polygon class="g-wall" points="0.0,0.0 45.0,26.0 45.0,-13.0 0.0,-39.0"/><polyline class="g-post" points="0.0,52.0 0.0,13.0"/><polygon class="g-wall" points="0.0,-39.0 45.0,-13.0 0.0,13.0 -45.0,-13.0"/></svg><div class="nm"><i>3</i>Buffered</div><div class="df">A roof and at least two walls.</div></li>
+      <li><svg viewBox="-62 -58 124 122" role="img" aria-label="Tempered: a closed box."><polygon class="g-ground" points="0.0,0.0 45.0,26.0 0.0,52.0 -45.0,26.0"/><polyline class="g-hid" points="-45.0,26.0 0.0,0.0 45.0,26.0"/><polyline class="g-hid" points="0.0,0.0 0.0,-39.0"/><polyline class="g-wind" points="-69.8,-28.6 -25.9,-3.3"/><polygon class="g-wall" points="-45.0,26.0 0.0,52.0 0.0,13.0 -45.0,-13.0"/><polygon class="g-wall" points="45.0,26.0 0.0,52.0 0.0,13.0 45.0,-13.0"/><polygon class="g-wall" points="0.0,-39.0 45.0,-13.0 0.0,13.0 -45.0,-13.0"/></svg><div class="nm"><i>4</i>Tempered</div><div class="df">Fully enclosed, without mechanical conditioning.</div></li>
+      <li><svg viewBox="-62 -58 124 122" role="img" aria-label="Controlled: a closed box with a mechanical unit on the roof."><polygon class="g-ground" points="0.0,0.0 45.0,26.0 0.0,52.0 -45.0,26.0"/><polyline class="g-hid" points="-45.0,26.0 0.0,0.0 45.0,26.0"/><polyline class="g-hid" points="0.0,0.0 0.0,-39.0"/><polyline class="g-wind" points="-69.8,-28.6 -25.9,-3.3"/><polygon class="g-wall" points="-45.0,26.0 0.0,52.0 0.0,13.0 -45.0,-13.0"/><polygon class="g-wall" points="45.0,26.0 0.0,52.0 0.0,13.0 45.0,-13.0"/><polygon class="g-wall" points="0.0,-39.0 45.0,-13.0 0.0,13.0 -45.0,-13.0"/><polygon class="g-mech" points="0.0,-33.8 15.8,-24.7 0.0,-15.6 -15.8,-24.7"/><polygon class="g-mech" points="15.8,-13.0 0.0,-3.9 0.0,-15.6 15.8,-24.7"/><polygon class="g-mech" points="-15.8,-13.0 0.0,-3.9 0.0,-15.6 -15.8,-24.7"/></svg><div class="nm"><i>5</i>Controlled</div><div class="df">Mechanically conditioned.</div></li>
+    </ol>
+    <div class="scale"><span>less building</span><span>more building</span></div>
+  </div>
+</section>
+
+<!-- ================= IDEA ================= -->
+<section id="idea">
+  <div class="wrap">
+    <div class="eyebrow"><b>01</b> The idea</div>
+    <h2>Between the weather and the thermostat</h2>
+    <div class="col">
+      <p class="lead">For half the year in Vancouver, rain and cold thin out public life. Buildings respond by bringing people indoors and holding the indoors at one condition.</p>
+      <p>Space then has only two states: conditioned, or not. The cost of this sits in the running of buildings, and it does not look at what people are doing. Someone walking, someone standing and someone sitting all receive the same setting.</p>
+    </div>
+    <div class="facts">
+      <div class="fact"><div class="n">nearly 60<small> %</small></div><p>of Vancouver's carbon pollution comes from burning natural gas to heat space and water in buildings, according to the City.<sup><a href="#ref-1">1</a></sup></p></div>
+      <div class="fact"><div class="n">38<small> % against 20 %</small></div><p>In a survey of office buildings in the United States, 38 % of occupants were dissatisfied with the temperature. The comfort standard aims for no more than 20 %.<sup><a href="#ref-2">2</a></sup></p></div>
+    </div>
+    <div class="col">
+      <p>The project behind this tool proposes a different reading. The drawing at the top of this page shows it: one box, opened step by step into five stages of protection.</p>
+    </div>
+    <blockquote>Conditioned space can be reinterpreted as a calibrated gradient of climatic protection, where activity-specific needs and microclimatic conditions inform spatial configurations that provide just enough protection to support public life.<footer>Thesis statement</footer></blockquote>
+    <div class="col">
+      <p>Each activity takes just enough protection, and <strong>"just enough" cuts both ways</strong>. Too little protection is a failure, and so is too much. A quiet activity such as sitting needs protection added. A vigorous one needs less, and at times it needs shade and moving air. An over-sheltered exercise space is the same kind of problem as an air-conditioned room that feels cold in summer: the conditioning exceeds what the activity needs.</p>
+      <p>The tool works where this question is hardest and most useful: <strong>winter, at midday, in spaces that are not fully indoors</strong>. There, protection is made of position, walls, glass and roofs before it is made of machines.</p>
+      <p>The thesis is a logical argument. The tool does not prove it. It demonstrates the argument on a real site and gives evidence of direction: which move helps, which one hurts, and when to stop.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DEMO ================= -->
+<section id="demo">
+  <div class="wrap">
+    <div class="eyebrow"><b>02</b> Demo</div>
+    <h2>See it run</h2>
+    <div class="demo-grid">
+      <figure>
+        <div class="stage" id="stage">
+          <button class="poster" id="poster" type="button" aria-label="Play the narrated demonstration here">
+            <img src="img/a1-site.jpg" alt="The demonstration's opening view: Emery Barnes Park drawn in glowing lines, a lawn with trees between downtown towers." width="1440" height="900">
+            <span class="btn go">Play the demonstration <span aria-hidden="true">▸</span></span>
+            <span class="sub">It runs here in the page · no sound</span>
+          </button>
+        </div>
+        <figcaption id="vidcap"><span class="k">Demonstration · plays by itself</span>This is the tool's own narrated walk-through, running live in the page instead of a recording. It goes through two cases, a park and a pavilion, one step at a time, with a caption for every step and the basis of every number printed beside it. Use <b>pause</b> and the arrows at the bottom to stop or step. <a href="../Assignment_2/04_Presentation/Site_Demo/evolution_v4.html">Open it full screen</a> · <a href="../Assignment_2/04_Presentation/Site_Demo/evolution_v4_zh.html">中文</a>.</figcaption>
+      </figure>
+      <div>
+        <h4>Try it in sixty seconds</h4>
+        <ol class="sixty">
+          <li><span>Open the tool and choose <strong>Demo Mode</strong>. No installation is needed.</span></li>
+          <li><span>Pick an entry: <strong>A</strong> starts from a site, <strong>B</strong> from a building that already has a form.</span></li>
+          <li><span>Look through the input pages. Labels show which options have results and which need Full Mode.</span></li>
+          <li><span>In the workspace press <strong>play</strong>, or step with the arrows. The six steps light up along the top as the story moves through them.</span></li>
+          <li><span>At the end of entry B, switch the roof, the glass, the weather, the wind and the activity yourself, and watch the suitable hours change.</span></li>
+        </ol>
+        <p class="note" style="margin-top:1rem">Best on a laptop or desktop screen. The tool is available in English and Chinese.</p>
+        <div class="cta" style="margin-top:1.2rem">
+          <a class="btn go" href="../Assignment_2/02_Prototypes/Version_03/tool/index.html">Open the tool <span aria-hidden="true">→</span></a>
+          <a class="btn" href="https://github.com/Ay-xa/ARCH-540">Repository</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HOW ================= -->
+<section id="how">
+  <div class="wrap">
+    <div class="eyebrow"><b>03</b> How it works</div>
+    <h2>Two ways in, one loop</h2>
+    <div class="col">
+      <p class="lead">A designer arrives either with a site and no form yet, or with a form that already exists. Both entries lead into the same six-step loop.</p>
+    </div>
+
+    <figure class="logic">
+      <div class="shot logic-frame"><iframe src="tool-logic/index.html" title="Just Enough tool logic, an animated explanation in steps" loading="lazy" allow="fullscreen"></iframe></div>
+      <figcaption><span class="k">Animated explanation · the logic of checking one space</span>Before the two entries, the basic reasoning in pictures: a space, the winter weather, an activity, and how sun, wind and enclosure change the hours that suit it. <b>Click the right side of the frame to go forward and the left edge to go back</b>, or use the arrow keys after clicking once. It describes the method, not the current state of the software. <a href="tool-logic/index.html">Open it full screen</a>.</figcaption>
+    </figure>
+
+    <div class="entries">
+      <div class="entry">
+        <div class="tag">Entry A</div>
+        <h3>Site-based design</h3>
+        <div class="flow"><span>Site + Program</span><i>→</i><span>Spatial Organization</span><i>→</i><span>Enclosure</span></div>
+        <svg class="ea-v" viewBox="0 0 520 150" role="img" aria-label="Line drawing: a park between towers, wind arriving as dashed lines, sun rays, and small pink enclosures on the lawn."><style>.ea-v{--ea-bg:var(--bg,#0a0c26);--ea-ik:var(--ink,#cfd6ff);--ea-wd:var(--wind,#3df2ff);--ea-sn:var(--sun,#ffe24a);--ea-bd:var(--bld,#8a63ff);--ea-ec:var(--enc,#ff9fd6);--ea-ev:var(--ev,#9dffb8)}.ea-a{fill:none;stroke-linecap:round;stroke-linejoin:round}.ea-g{fill:none;stroke:var(--line,#232a6b);stroke-width:1}.ea-pk{fill:var(--ea-sn);fill-opacity:.1;stroke:var(--dim,#6b74b8);stroke-width:1.1;stroke-linejoin:round}.ea-sh{fill:var(--ea-bg);fill-opacity:.82;stroke:var(--ea-bd);stroke-width:.8;stroke-opacity:.5;stroke-dasharray:1.5 2.5}.ea-t{fill:color-mix(in srgb,var(--ea-bd) 13%,var(--ea-bg));stroke:var(--ea-bd);stroke-width:1.1;stroke-linejoin:round}.ea-f{fill:color-mix(in srgb,var(--ea-bd) 7%,var(--ea-bg));stroke:var(--ea-bd);stroke-width:1.1;stroke-linejoin:round}.ea-f2{fill:color-mix(in srgb,var(--ea-bd) 3%,var(--ea-bg));stroke:var(--ea-bd);stroke-width:1.1;stroke-linejoin:round}.ea-fl{fill:none;stroke:var(--ea-bd);stroke-width:.7;stroke-opacity:.4}.ea-tr{fill:#c86bff;fill-opacity:.16;stroke:#c86bff;stroke-width:1.1;filter:drop-shadow(0 0 3px #c86bff)}.ea-tk{fill:none;stroke:#c86bff;stroke-width:1}.ea-w,.ea-wh{fill:none;stroke:var(--ea-wd);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--ea-wd))}.ea-w{stroke-dasharray:9 6}.ea-s{fill:none;stroke:var(--ea-sn);stroke-width:1;stroke-linecap:round;stroke-opacity:.75}.ea-sd{fill:var(--ea-sn);fill-opacity:.18;stroke:var(--ea-sn);stroke-width:1.4;filter:drop-shadow(0 0 5px var(--ea-sn))}.ea-e{fill:var(--ea-ec);fill-opacity:.14;stroke:var(--ea-ec);stroke-width:1.5;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--ea-ec))}.ea-r{fill:var(--ea-ev);fill-opacity:.07;stroke:var(--ea-ev);stroke-width:1;stroke-dasharray:2.5 2.5}.ea-p{fill:none;stroke:var(--ea-ik);stroke-width:2.6;stroke-linecap:round;filter:drop-shadow(0 0 3px var(--ea-ik))}@media (prefers-reduced-motion:no-preference){.ea-w{animation:ea-m 2.4s linear infinite}.ea-e{animation:ea-q 5s ease-in-out infinite}}@keyframes ea-m{to{stroke-dashoffset:-30}}@keyframes ea-q{0%,100%{opacity:1}50%{opacity:.55}}</style><defs><clipPath id="ea-c"><path d="M86 95L383.8 58.4L454.2 104.2L156.4 140.7Z"/></clipPath><linearGradient id="ea-l" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="34"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="ea-k" maskUnits="userSpaceOnUse" x="0" y="0" width="520" height="150"><path fill="url(#ea-l)" d="M0 0H520V150H0Z"/></mask></defs><path class="ea-g" d="M-63 105.5L542.4 31.2M27.6 164.3L633 90M-1.4 47.4L178.1 164M320.2 8L499.7 124.5"/><path class="ea-pk" d="M86 95L383.8 58.4L454.2 104.2L156.4 140.7Z"/><g clip-path="url(#ea-c)"><path class="ea-sh" d="M30.5 68.1L64 89.9L46.7 110L-14.9 117.6L-48.4 95.8L-31.1 75.7ZM88 61.1L121.6 82.9L90.5 118.8L48.9 123.9L15.3 102.1L46.4 66.2ZM141.6 54.5L175.2 76.3L161 92.7L121.3 97.6L87.7 75.8L101.9 59.4ZM205.2 46.7L238.7 68.5L204.5 108L156.9 113.9L123.3 92.1L157.5 52.5ZM266.7 39.1L300.3 60.9L288.1 74.9L242.5 80.5L208.9 58.7L221 44.7ZM477.8 68.9L511.3 90.7L505.5 97.4L451.9 104L418.4 82.2L424.2 75.5Z"/><path class="ea-g" d="M135.6 88.9L206.1 134.7M185.3 82.8L255.7 128.6M234.9 76.7L305.3 122.5M284.5 70.6L355 116.4M334.1 64.5L404.6 110.3M121.2 117.9L419 81.3"/></g><g mask="url(#ea-k)"><path class="ea-f2" d="M221 44.7L254.6 66.5L254.6 20.5L221 -1.3Z"/><path class="ea-f" d="M254.6 66.5L300.3 60.9L300.3 14.9L254.6 20.5Z"/><path class="ea-t" d="M221 -1.3L266.7 -6.9L300.3 14.9L254.6 20.5Z"/><path class="ea-fl" d="M254.6 51.5L300.3 45.9M254.6 36.5L300.3 30.9"/><path class="ea-f2" d="M157.5 52.5L191.1 74.3L191.1 -55.7L157.5 -77.5Z"/><path class="ea-f" d="M191.1 74.3L238.7 68.5L238.7 -61.5L191.1 -55.7Z"/><path class="ea-t" d="M157.5 -77.5L205.2 -83.3L238.7 -61.5L191.1 -55.7Z"/><path class="ea-fl" d="M191.1 59.3L238.7 53.5M191.1 44.3L238.7 38.5M191.1 29.3L238.7 23.5M191.1 14.3L238.7 8.5M191.1 -0.7L238.7 -6.5M191.1 -15.7L238.7 -21.5M191.1 -30.7L238.7 -36.5M191.1 -45.7L238.7 -51.5"/><path class="ea-f2" d="M101.9 59.4L135.5 81.2L135.5 27.2L101.9 5.4Z"/><path class="ea-f" d="M135.5 81.2L175.2 76.3L175.2 22.3L135.5 27.2Z"/><path class="ea-t" d="M101.9 5.4L141.6 0.5L175.2 22.3L135.5 27.2Z"/><path class="ea-fl" d="M135.5 66.2L175.2 61.3M135.5 51.2L175.2 46.3M135.5 36.2L175.2 31.3"/><path class="ea-f2" d="M46.4 66.2L79.9 88L79.9 -30L46.4 -51.8Z"/><path class="ea-f" d="M79.9 88L121.6 82.9L121.6 -35.1L79.9 -30Z"/><path class="ea-t" d="M46.4 -51.8L88 -56.9L121.6 -35.1L79.9 -30Z"/><path class="ea-fl" d="M79.9 73L121.6 67.9M79.9 58L121.6 52.9M79.9 43L121.6 37.9M79.9 28L121.6 22.9M79.9 13L121.6 7.9M79.9 -2L121.6 -7.1M79.9 -17L121.6 -22.1"/><path class="ea-f2" d="M-31.1 75.7L2.5 97.5L2.5 31.5L-31.1 9.7Z"/><path class="ea-f" d="M2.5 97.5L64 89.9L64 23.9L2.5 31.5Z"/><path class="ea-t" d="M-31.1 9.7L30.5 2.1L64 23.9L2.5 31.5Z"/><path class="ea-fl" d="M2.5 82.5L64 74.9M2.5 67.5L64 59.9M2.5 52.5L64 44.9M2.5 37.5L64 29.9"/></g><path class="ea-r" d="M209 113.6L212.5 116.6L213.2 119.5L211.3 121.7L206.9 122.9L200.6 123L193.6 121.9L186.8 119.8L181.2 117L177.8 113.9L177 111.1L179 108.9L183.4 107.7L189.6 107.6L196.6 108.7L203.5 110.8Z"/><path class="ea-r" d="M298.8 109L302.2 112.1L303 114.9L301.1 117.1L296.6 118.4L290.4 118.4L283.4 117.3L276.5 115.2L271 112.4L267.6 109.4L266.8 106.5L268.7 104.3L273.2 103.1L279.4 103L286.4 104.1L293.2 106.2Z"/><path class="ea-r" d="M366.3 83.9L369.7 86.9L370.5 89.8L368.6 92L364.2 93.2L357.9 93.3L350.9 92.2L344.1 90.1L338.5 87.3L335.1 84.3L334.3 81.4L336.3 79.2L340.7 78L346.9 77.9L353.9 79L360.8 81.1Z"/><path class="ea-e" d="M352.6 76.5L364.5 75.1L364.5 66.1L352.6 67.5Z"/><path class="ea-f2" d="M424.2 75.5L457.7 97.3L457.7 75.3L424.2 53.5Z"/><path class="ea-f" d="M457.7 97.3L511.3 90.7L511.3 68.7L457.7 75.3Z"/><path class="ea-t" d="M424.2 53.5L477.8 46.9L511.3 68.7L457.7 75.3Z"/><path class="ea-fl" d="M457.7 82.3L511.3 75.7"/><path class="ea-tk" d="M430.6 98L430.6 92"/><circle class="ea-tr" cx="430.6" cy="88" r="5.4"/><path class="ea-p" d="M352 81.6L352 78.1"/><path class="ea-e" d="M318.8 80.7L342.7 77.7L342.7 68.7L318.8 71.7Z"/><path class="ea-p" d="M346.4 81L346.4 77.5"/><path class="ea-p" d="M362.6 86.1L362.6 82.6"/><path class="ea-p" d="M349.1 85.8L349.1 82.3"/><path class="ea-tk" d="M410.7 100.5L410.7 94.5"/><circle class="ea-tr" cx="410.7" cy="90.5" r="5.4"/><path class="ea-e" d="M318.8 80.7L339 93.7L339 84.7L318.8 71.7Z"/><path class="ea-tk" d="M235.3 83.1L235.3 77.1"/><circle class="ea-tr" cx="235.3" cy="73.1" r="5.4"/><path class="ea-tk" d="M213.5 85.8L213.5 79.8"/><circle class="ea-tr" cx="213.5" cy="75.8" r="5.4"/><path class="ea-p" d="M286.5 106.4L286.5 102.9"/><path class="ea-e" d="M255 106.6L268.9 104.9L268.9 95.9L255 97.6Z"/><path class="ea-f2" d="M380.6 122.3L399 134.3L399 126.3L380.6 114.3Z"/><path class="ea-f" d="M399 134.3L484.4 123.8L484.4 115.8L399 126.3Z"/><path class="ea-t" d="M380.6 114.3L466 103.8L484.4 115.8L399 126.3Z"/><path class="ea-p" d="M293.9 112L293.9 108.5"/><path class="ea-p" d="M280.9 109.7L280.9 106.2"/><path class="ea-e" d="M255 106.6L275.1 119.7L275.1 110.7L255 97.6Z"/><path class="ea-p" d="M193.9 110.7L193.9 107.2"/><path class="ea-p" d="M187.6 112.8L187.6 109.3"/><path class="ea-p" d="M199.3 116.5L199.3 113"/><path class="ea-tk" d="M149.7 115.7L149.7 109.7"/><circle class="ea-tr" cx="149.7" cy="105.7" r="5.4"/><path class="ea-tk" d="M127.4 111.9L127.4 105.9"/><circle class="ea-tr" cx="127.4" cy="101.9" r="5.4"/><path class="ea-tk" d="M167.5 126.4L167.5 120.4"/><circle class="ea-tr" cx="167.5" cy="116.4" r="5.4"/><path class="ea-tk" d="M143.2 122.9L143.2 116.9"/><circle class="ea-tr" cx="143.2" cy="112.9" r="5.4"/><path class="ea-w ea-a" d="M-32.7 129.9C-14.5 127.7 50.3 121.2 76.5 116.5C102.7 111.8 101.4 105.9 124.3 101.5C147.2 97.2 186.1 94.4 213.6 90.6C241.2 86.8 275 81.9 289.7 78.6C304.4 75.4 291.5 73.7 302 71.3C312.5 68.9 334.5 66.3 352.8 64.4C371 62.5 401.9 60.6 411.7 59.8"/><path class="ea-wh" d="M407.6 62.7L411.7 59.8L407.2 57.5"/><path class="ea-w ea-a" d="M-19.3 138.6C-2.7 136.6 57.1 129.4 80 126.4C102.9 123.4 109.9 122 118 120.5C126.1 118.9 126.7 117.8 128.4 117.2"/><path class="ea-wh" d="M125.1 121L128.4 117.2L123.5 116"/><path class="ea-w ea-a" d="M-2.5 149.5C15.7 147.3 74.3 139.3 106.7 136.1C139.1 132.9 169.1 133.2 192 130.2C214.8 127.1 232.2 120.4 244 117.9C255.8 115.5 256.2 115.3 262.8 115.6C269.5 116 274.7 120 284 120.2C293.2 120.3 304 119.7 318.5 116.6C333.1 113.4 352.1 105.7 371.3 101C390.6 96.3 423.6 90.3 434.1 88.1"/><path class="ea-wh" d="M430.4 91.5L434.1 88.1L429.4 86.5"/><circle class="ea-sd" cx="400" cy="15" r="6.5"/><path class="ea-s" d="M410 15L413.5 15M407.1 22.1L409.5 24.5M400 25L400 28.5M392.9 22.1L390.5 24.5M390 15L386.5 15M392.9 7.9L390.5 5.5M400 5L400 1.5M407.1 7.9L409.5 5.5M387.4 30.6L347.9 79.5M389.2 31.8L350.4 91.8M395.4 34.5L383.9 83.1"/></svg>
+        <p>For early design, before there is a building form. The tool starts from what the site already offers and does not assume that anything needs to be built.</p>
+        <p>Demo case: Emery Barnes Park, Vancouver.</p>
+      </div>
+      <div class="entry">
+        <div class="tag">Entry B</div>
+        <h3>Form-based design</h3>
+        <div class="flow"><span>Form + Program</span><i>→</i><span>Spatial Assessment</span><i>→</i><span>Enclosure Adaptation</span></div>
+        <svg class="eb-v" viewBox="0 0 520 150" role="img" aria-label="Line drawing: a ring-shaped pavilion with one roof panel raised, wind lines passing and a sun ray entering."><style>.eb-v{--eb-bg:var(--bg,#0a0c26);--eb-ik:var(--ink,#cfd6ff);--eb-dm:var(--dim,#6b74b8);--eb-wd:var(--wind,#3df2ff);--eb-sn:var(--sun,#ffe24a);--eb-ec:var(--enc,#ff9fd6)}.eb-g{fill:none;stroke:var(--line,#232a6b);stroke-width:1}.eb-fl{fill:color-mix(in srgb,var(--eb-ik) 4%,var(--eb-bg));stroke:var(--eb-dm);stroke-width:1;stroke-linejoin:round}.eb-ct{fill:var(--eb-sn);fill-opacity:.05;stroke:var(--eb-dm);stroke-width:.9;stroke-linejoin:round}.eb-sp{fill:var(--eb-sn);fill-opacity:.28;stroke:var(--eb-sn);stroke-width:.8;stroke-opacity:.7;stroke-linejoin:round}.eb-rf{fill:color-mix(in srgb,var(--eb-ik) 9%,var(--eb-bg));stroke:var(--eb-ik);stroke-width:1.2;stroke-linejoin:round}.eb-ru{fill:color-mix(in srgb,var(--eb-ik) 3%,var(--eb-bg));stroke:var(--eb-dm);stroke-width:1;stroke-linejoin:round}.eb-c{fill:none;stroke:var(--eb-ik);stroke-width:1.1;stroke-linecap:round}.eb-bk{fill:color-mix(in srgb,var(--eb-ec) 13%,var(--eb-bg));stroke:var(--eb-ec);stroke-width:1.3;stroke-linejoin:round}.eb-bl{fill:none;stroke:var(--eb-ec);stroke-width:.7;stroke-opacity:.5}.eb-gl{fill:color-mix(in srgb,var(--eb-wd) 11%,var(--eb-bg));stroke:var(--eb-wd);stroke-width:1.2;stroke-linejoin:round}.eb-go{fill:var(--eb-wd);fill-opacity:.16;stroke:var(--eb-wd);stroke-width:1.5;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--eb-wd))}.eb-ro{fill:var(--eb-ec);fill-opacity:.16;stroke:var(--eb-ec);stroke-width:1.6;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--eb-ec))}.eb-gh{fill:none;stroke:var(--eb-ec);stroke-width:1;stroke-dasharray:2.5 2.5;stroke-linecap:round}.eb-gc{fill:none;stroke:var(--eb-wd);stroke-width:1;stroke-dasharray:2.5 2.5;stroke-linecap:round}.eb-w,.eb-wh{fill:none;stroke:var(--eb-wd);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--eb-wd))}.eb-w{stroke-dasharray:9 6}.eb-s{fill:none;stroke:var(--eb-sn);stroke-width:1;stroke-linecap:round;stroke-opacity:.8}.eb-sd{fill:var(--eb-sn);fill-opacity:.18;stroke:var(--eb-sn);stroke-width:1.4;filter:drop-shadow(0 0 5px var(--eb-sn))}.eb-r{fill:none;stroke:var(--ev,#9dffb8);stroke-width:1;stroke-dasharray:2.5 2.5}.eb-p{fill:none;stroke:var(--eb-ik);stroke-width:2.6;stroke-linecap:round;filter:drop-shadow(0 0 3px var(--eb-ik))}@media (prefers-reduced-motion:no-preference){.eb-w{animation:eb-m 2.4s linear infinite}.eb-ro,.eb-go{animation:eb-q 4s ease-in-out infinite}}@keyframes eb-m{to{stroke-dashoffset:-30}}@keyframes eb-q{0%,100%{opacity:1}50%{opacity:.6}}</style><defs><radialGradient id="eb-l" gradientUnits="userSpaceOnUse" cx="262" cy="92" r="250" gradientTransform="translate(0 55) scale(1 .4)"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="eb-k" maskUnits="userSpaceOnUse" x="0" y="0" width="520" height="150"><path fill="url(#eb-l)" d="M0 0H520V150H0Z"/></mask></defs><g mask="url(#eb-k)"><path class="eb-g" d="M-100.7 59.3L415.4 -4M-75.5 75.7L440.6 12.3M-50.4 92L465.7 28.6M-25.2 108.3L490.9 45M-0.1 124.7L516.1 61.3M25.1 141L541.2 77.7M50.3 157.4L566.4 94M75.4 173.7L591.5 110.3M100.6 190L616.7 126.7M-80.9 56.9L120.4 187.6M-41.1 52L160.1 182.7M-1.4 47.1L199.8 177.9M38.3 42.3L239.5 173M78 37.4L279.2 168.1M117.7 32.5L318.9 163.2M157.4 27.6L358.6 158.4M197.1 22.8L398.3 153.5M236.8 17.9L438 148.6M276.5 13L477.7 143.7M316.2 8.1L517.4 138.9M355.9 3.3L557.1 134M395.6 -1.6L596.9 129.1"/></g><path class="eb-fl" d="M367.5 96.7L347.6 123.3L275.3 132.2L192.8 118.1L148.5 89.3L168.4 62.7L240.7 53.8L323.2 67.9Z"/><path class="eb-ct" d="M310.4 94.8L300.9 107.5L266.3 111.7L226.8 105L205.6 91.2L215.1 78.5L249.7 74.3L289.2 81Z"/><path class="eb-sp" d="M235.6 81.5L272.1 82.2L286.5 94.7L249.8 95.3Z"/><path class="eb-r" d="M263.3 91.1L267 94.3L267.8 97.4L265.7 99.7L261 101.1L254.3 101.1L246.8 100L239.4 97.7L233.5 94.7L229.8 91.4L229 88.4L231.1 86L235.8 84.7L242.5 84.6L250 85.8L257.3 88.1Z"/><path class="eb-c" d="M318.4 69.7L318.4 48.7"/><path class="eb-c" d="M242 56.7L242 35.7"/><path class="eb-rf" d="M242 35.7L318.4 48.7L289.2 67L249.7 60.3Z"/><path class="eb-c" d="M289.2 81L289.2 67"/><path class="eb-c" d="M249.7 74.3L249.7 60.3"/><path class="eb-c" d="M359.5 96.4L359.5 75.4"/><path class="eb-gh" d="M318.4 48.7L359.5 75.4L310.4 80.8L289.2 67Z"/><path class="eb-ro" d="M318.4 24.7L359.5 51.4L310.4 80.8L289.2 67Z"/><path class="eb-gh" d="M318.4 48.7L318.4 24.7"/><path class="eb-gh" d="M359.5 75.4L359.5 51.4"/><path class="eb-p" d="M244 85.5L244 82"/><path class="eb-rf" d="M174.9 43.9L242 35.7L249.7 60.3L215.1 64.5Z"/><path class="eb-c" d="M174.9 64.9L174.9 43.9"/><path class="eb-p" d="M258 91.5L258 88"/><path class="eb-c" d="M310.4 94.8L310.4 80.8"/><path class="eb-p" d="M235.4 89.1L235.4 85.6"/><path class="eb-c" d="M215.1 78.5L215.1 64.5"/><path class="eb-p" d="M247.5 95.4L247.5 91.9"/><path class="eb-gl" d="M359.5 96.4L350.3 108.7L350.3 87.7L359.5 75.4Z"/><path class="eb-gl" d="M350.3 108.7L341.1 121.1L341.1 100.1L350.3 87.7Z"/><path class="eb-bk" d="M156.5 89.6L174.9 64.9L174.9 43.9L156.5 68.6Z"/><path class="eb-bl" d="M156.5 86.1L174.9 61.4M156.5 82.6L174.9 57.9M156.5 79.1L174.9 54.4M156.5 75.6L174.9 50.9M156.5 72.1L174.9 47.4"/><path class="eb-rf" d="M359.5 75.4L341.1 100.1L300.9 93.5L310.4 80.8Z"/><path class="eb-c" d="M300.9 107.5L300.9 93.5"/><path class="eb-rf" d="M156.5 68.6L174.9 43.9L215.1 64.5L205.6 77.2Z"/><path class="eb-c" d="M205.6 91.2L205.6 77.2"/><path class="eb-c" d="M341.1 121.1L341.1 100.1"/><path class="eb-c" d="M266.3 111.7L266.3 97.7"/><path class="eb-c" d="M156.5 89.6L156.5 68.6"/><path class="eb-c" d="M226.8 105L226.8 91"/><path class="eb-rf" d="M341.1 100.1L274 108.3L266.3 97.7L300.9 93.5Z"/><path class="eb-gl" d="M341.1 121.1L318.8 123.8L318.8 102.8L341.1 100.1Z"/><path class="eb-gl" d="M296.4 126.6L274 129.3L274 108.3L296.4 105.6Z"/><path class="eb-rf" d="M197.6 95.3L156.5 68.6L205.6 77.2L226.8 91Z"/><path class="eb-bk" d="M197.6 116.3L156.5 89.6L156.5 68.6L197.6 95.3Z"/><path class="eb-bl" d="M197.6 112.8L156.5 86.1M197.6 109.3L156.5 82.6M197.6 105.8L156.5 79.1M197.6 102.3L156.5 75.6M197.6 98.8L156.5 72.1"/><path class="eb-rf" d="M274 108.3L197.6 95.3L226.8 91L266.3 97.7Z"/><path class="eb-c" d="M274 129.3L274 108.3"/><path class="eb-bk" d="M274 129.3L197.6 116.3L197.6 95.3L274 108.3Z"/><path class="eb-bl" d="M274 125.8L197.6 112.8M274 122.3L197.6 109.3M274 118.8L197.6 105.8M274 115.3L197.6 102.3M274 111.8L197.6 98.8"/><path class="eb-c" d="M197.6 116.3L197.6 95.3"/><path class="eb-gc" d="M318.8 123.8L296.4 126.6"/><path class="eb-gc" d="M325 136L319.7 135.2L314.5 134L309.3 132.5L304.5 130.7L300.2 128.7L296.4 126.6"/><path class="eb-go" d="M318.8 123.8L325 136L325 115L318.8 102.8Z"/><path class="eb-w" d="M-1.9 107.8C16.3 105.6 84.2 97.4 107.3 94.4C130.4 91.5 128.7 92.8 136.8 90.1C144.9 87.4 150 82.3 156 78.3C162 74.3 163.9 69.5 172.9 66.1C182 62.8 196.3 60.2 210.1 58.2C223.8 56.1 247.8 54.6 255.4 53.9"/><path class="eb-wh" d="M251.4 56.9L255.4 53.9L250.9 51.7"/><path class="eb-w" d="M16.6 121.8C33.1 119.8 94 112.3 115.8 109.6C137.7 107 139.4 106.3 147.6 105.7C155.8 105.2 162 106.1 164.8 106.2"/><path class="eb-wh" d="M160.5 108.7L164.8 106.2L160.6 103.5"/><path class="eb-w" d="M36.7 134.9C53.2 132.9 112.3 125 136 122.7C159.6 120.5 164.6 119.8 178.7 121.3C192.8 122.9 206 128.6 220.7 131.7C235.4 134.9 251.1 139 266.9 140.3C282.7 141.6 297.3 140.9 315.3 139.5C333.3 138.2 364.9 133.5 374.9 132.2"/><path class="eb-wh" d="M370.9 135.3L374.9 132.2L370.3 130.2"/><circle class="eb-sd" cx="452" cy="18" r="6.5"/><path class="eb-s" d="M462 18L465.5 18M459.1 25.1L461.5 27.5M452 28L452 31.5M444.9 25.1L442.5 27.5M442 18L438.5 18M444.9 10.9L442.5 8.5M452 8L452 4.5M459.1 10.9L461.5 8.5M433.2 24.7L272.1 82.2M433.9 26.4L286.5 94.7M433.2 24.8L262.4 86.6"/></svg>
+        <p>For a design that already has a first form. The tool finds where the building protects too little, or too much.</p>
+        <p>Demo case: a small pavilion with a movable roof and openable glass.</p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:4rem">The six steps, and who does each</h3>
+    <div class="col"><p>The work is divided between three parties. Computation supplies numbers. The AI reads those numbers and proposes. The designer judges, and turns advice into form.</p></div>
+    <ol class="loop">
+      <li style="--c:var(--enc)"><div class="n">01</div><div class="v">READ</div><div class="w">Designer</div><p>The site or the building, the activities, and the PET range each activity needs.</p></li>
+      <li style="--c:var(--wind)"><div class="n">02</div><div class="v">SIMULATE</div><div class="w">Computation</div><p>Wind for eight directions, sun and shade, then PET for every activity and every hour.</p></li>
+      <li style="--c:var(--ev)"><div class="n">03</div><div class="v">DIAGNOSE</div><div class="w">Computation + AI</div><p>Where does it already work? Where is the gap, and is the cause wind or sun?</p></li>
+      <li style="--c:var(--ai)"><div class="n">04</div><div class="v">RECOMMEND</div><div class="w">AI + strategy library</div><p>Advice, least building first. Every item names its evidence, its trade-off and how to check it.</p></li>
+      <li style="--c:var(--enc)"><div class="n">05</div><div class="v">DESIGN</div><div class="w">Designer</div><p>Adopts, changes or sets aside each piece of advice, and draws the result.</p></li>
+      <li style="--c:var(--wind)"><div class="n">06</div><div class="v">VERIFY</div><div class="w">Computation + designer</div><p>The suitable hours are counted again, before against after. Enough?</p></li>
+    </ol>
+    <div class="back"><span><u>Not enough</u> → read why, then go round again</span><span><b>Enough</b> → stop</span></div>
+    <div class="roles" aria-hidden="true"><span><i style="--c:var(--enc)"></i>designer</span><span><i style="--c:var(--wind)"></i>computation</span><span><i style="--c:var(--ai)"></i>AI</span><span><i style="--c:var(--ev)"></i>evidence</span></div>
+
+    <h3 style="margin-top:4rem">What it reads</h3>
+    <div class="reads">
+      <div style="--c:var(--wind)"><h4>Wind, by direction</h4><p>Airport wind is measured in the open, ten metres up. The tool uses the wind a person meets on the site: slowed by the surrounding city, turned by the towers, and slowed again by nearby walls. Each of eight directions is handled on its own, weighted by how many hours it blows.</p></div>
+      <div style="--c:var(--sun)"><h4>Sun and shade</h4><p>For every hour, the tool checks whether direct sun reaches each patch of ground past the buildings, walls and roofs. In a Vancouver winter the midday sun is low, so a wall that stops the wind can also take the sun away.</p></div>
+      <div style="--c:var(--ev)"><h4>PET, then suitable hours</h4><p>PET combines air temperature, radiant heat, wind and humidity with a person's activity and clothing into one temperature. A PET of 5 °C feels like being in a room at 5 °C. Each activity has a PET range that suits it. <strong>Suitable hours</strong> are the share of the 360 hours that fall inside that range.</p></div>
+    </div>
+
+    <h3 style="margin-top:4rem">Advice is a hypothesis</h3>
+    <div class="two">
+      <div>
+        <p>The AI is an interpretation layer between calculation and design. It does not simulate and it does not design. It is given an <strong>evidence pack</strong>, a list of numbered findings that each carry a value, the hours it was counted on and how far it can be trusted, together with a written rule base. It may cite only those numbers.</p>
+        <p>The strategy library orders advice by how much building it takes: first use what the site offers, then move the activity, then add local passive protection, and only then add more enclosure.</p>
+        <p>Every piece of advice stays marked <em>hypothesis</em> until the hours are counted again. After that it reads <em>tested</em>, <em>untested</em> or <em>uncertain</em>, and some items are left open on purpose as <em>designer decides</em>.</p>
+        <p>The loop also has an end. Once a space meets the needs the designer set, the tool stops treating more enclosure as a goal. That state is one possible "just enough".</p>
+      </div>
+      <div>
+        <h4>Anatomy of one piece of advice</h4>
+        <ul class="anat">
+          <li><b>Title</b><span>Remove the solid south-east wall of Power yoga.</span></li>
+          <li><b>Evidence</b><span>This wall blocks 27 % of the activity's sun but covers only 3 % for wind. Both figures are cited by their id in the evidence pack.</span></li>
+          <li><b>Trade-off</b><span>The south-east side loses its screen, and the small wind cover it gave is gone.</span></li>
+          <li><b>How to verify</b><span>Switch to the revised scheme and read the sunlit hours again, as a direction only.</span></li>
+          <li><b>Change</b><span class="mono" style="font-size:.8rem">WALL yoga SE = none</span></li>
+        </ul>
+        <p class="note" style="margin-top:.8rem">Taken from the demo, entry A, round two.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ENTRY A ================= -->
+<section id="entry-a">
+  <div class="wrap">
+    <div class="eyebrow"><b>04</b> Entry A · walkthrough</div>
+    <h2>A park between towers</h2>
+    <div class="col">
+      <p class="lead">Emery Barnes Park is a downtown Vancouver park surrounded by towers. The demo asks it to hold four activities through winter middays and goes round the loop three times.</p>
+      <p class="note">A note on the numbers. Steps are counted on different sets of hours: all 360 winter midday hours in the open air, or only the 178 east-wind and west-wind hours wherever fixed walls are involved. Compare each step with its own "before", not across steps. Every screenshot opens at full size.</p>
+    </div>
+
+    <div class="walk">
+      <article class="step" style="--c:var(--enc)">
+        <div class="txt">
+          <div class="tag"><span>A·1</span><b>Read</b></div>
+          <h3>One site, four activities</h3>
+          <p>The designer asks four things of the park: sitting and reading (1.0 met), market browsing or standing crafts (3.3 met), power yoga (4.0 met) and low-impact aerobics (4.8 met). "Met" measures how much heat the body produces.</p>
+          <p>Each activity carries the PET range that suits it. One range comes from published field studies. The other three are working estimates set by the designer, and the tool labels them as such.</p>
+        </div>
+        <div class="figs">
+          <figure><div class="shot"><a href="img/a1-site.jpg"><img src="img/a1-site.jpg" loading="lazy" width="1440" height="900" alt="Tool workspace showing Emery Barnes Park as a glowing line model: a rectangular lawn with pink trees and curved paths, surrounded by violet tower outlines."></a></div><figcaption><span class="k">Tool screenshot · entry A, opening</span>The park as the tool draws it: lawn, paths and trees in the middle, the surrounding buildings as violet outlines. The six steps run along the top and the caption at the bottom narrates each one.</figcaption></figure>
+        </div>
+      </article>
+
+      <article class="step" style="--c:var(--wind)">
+        <div class="txt">
+          <div class="tag"><span>A·2</span><b>Simulate</b><b style="--c:var(--ev)">Diagnose</b></div>
+          <h3>Where does it already work?</h3>
+          <p>Before proposing a wall, the tool asks what the site gives for free. Wind is simulated for eight directions. East wind accounts for 111 of the 360 hours and west wind for 67. Between the towers, though, the wind reaches the park from two sides only: north to north-east, and south-west.</p>
+          <p>At noon the winter sun stands only 17° high. Some ground has sun in 53 % of the hours and some in 7 %.</p>
+          <p>Where the calmest ground and the sunniest ground overlap, about 8 % of the park, the site already works.</p>
+        </div>
+        <div class="figs pair">
+          <figure><div class="shot"><a href="img/a2-wind.jpg"><img src="img/a2-wind.jpg" loading="lazy" width="1440" height="900" alt="The park with eight cyan arrows around it, one per wind direction, of different lengths."></a></div><figcaption><span class="k">Simulate · wind</span>Eight wind directions around the park. <b>A longer arrow means more hours</b> from that direction. Basis: a coarse 3D wind model with 2009 building outlines and no trees.</figcaption></figure>
+          <figure><div class="shot"><a href="img/a2-works.jpg"><img src="img/a2-works.jpg" loading="lazy" width="1440" height="900" alt="The park lawn tiled in small squares; a few patches glow bright green where calm ground and sunny ground overlap."></a></div><figcaption><span class="k">Diagnose · overlap</span>Calm ground in cyan, sunny ground in yellow. <b>The bright patches are where both hold.</b> The 30 % cut-offs that define "calmest" and "sunniest" are display settings, not research values.</figcaption></figure>
+        </div>
+      </article>
+
+      <article class="step" style="--c:var(--ai)">
+        <div class="txt">
+          <div class="tag"><span>A·3</span><b>Recommend</b><b style="--c:var(--wind)">Verify</b></div>
+          <h3>Advice before any wall</h3>
+          <p>The first two strategies build nothing. Put the activities on the calm, sunny ground. Then group them back to back, so that neighbours can later shelter each other.</p>
+          <p>Is that enough? Not yet, for any of the four.</p>
+          <div class="kv" role="group" aria-label="Share of 360 hours within range, open air, on the chosen ground">
+            <div><b>72<small> %</small></b>aerobics 4.8 met</div><div><b>62<small> %</small></b>yoga 4.0 met</div><div><b>57<small> %</small></b>market 3.3 met</div><div><b>3<small> %</small></b>reading 1.0 met</div>
+          </div>
+          <p class="note">Hours within range, open air, 360 h.</p>
+          <p>Nearly every hour out of range is too cold. The two livelier activities sit at the cold edge of their range, and sitting is about 9 °C below its own.</p>
+        </div>
+        <div class="figs">
+          <figure><div class="shot"><a href="img/a3-gap.jpg"><img src="img/a3-gap.jpg" loading="lazy" width="1440" height="900" alt="A chart over the park view: four horizontal bars show the PET range each activity needs, with a dot marking the mean PET on the chosen ground. The dot for sitting lies far left of its bar."></a></div><figcaption><span class="k">Diagnose · the gap</span><b>Bar: the PET range an activity needs. Dot: the mean PET it gets in the open air.</b> Sitting and reading lies far below its range. The panel on the right lists the evidence items the AI is allowed to cite, each with an id and its basis.</figcaption></figure>
+        </div>
+      </article>
+
+      <article class="step" style="--c:var(--wind)">
+        <div class="txt">
+          <div class="tag"><span>A·4</span><b>Verify</b><b style="--c:var(--ev)">Diagnose</b></div>
+          <h3>First walls, and a failure worth reading</h3>
+          <p>Strategy three adds local protection by a trial rule: the further an activity is from its range, the more it gets. Wind and sun are then estimated again around the new walls.</p>
+          <p>Only one area gains. Market browsing rises by 22 points to 79 %. Power yoga loses a point, and its sunlit hours fall from 36 % to 21 %.</p>
+          <p>The diagnosis explains why. The solid wall stands in the path of the low sun, and the low sun comes from the windy side. The walls were also set to face the wind as measured at the airport, but in the park the wind arrives turned and slips past them.</p>
+        </div>
+        <div class="figs pair">
+          <figure><div class="shot"><a href="img/a4-first-walls.jpg"><img src="img/a4-first-walls.jpg" loading="lazy" width="1440" height="900" alt="Pink wall outlines on the lawn with large numbers above each activity area: 94, 65 minus 1, 79 plus 22, and 0 minus 2."></a></div><figcaption><span class="k">Verify · round one</span>Hours within range after the first walls, with the change from open air beside each number. Counted on the 178 east-wind and west-wind hours. <b>One gain, one loss, two unchanged.</b></figcaption></figure>
+          <figure><div class="shot"><a href="img/a4-why.jpg"><img src="img/a4-why.jpg" loading="lazy" width="1440" height="900" alt="Close view of the walls with a yellow arrow for the low sun and a cyan arrow for the south-west wind arriving from nearly the same side."></a></div><figcaption><span class="k">Diagnose · round two</span><b>The yellow arrow is the low sun and the cyan arrow is the south-west wind.</b> They arrive from almost the same side, so a solid wall there costs sun. The tool marks this as a reading of the result that has not been verified on its own.</figcaption></figure>
+        </div>
+      </article>
+
+      <article class="step" style="--c:var(--ai)">
+        <div class="txt">
+          <div class="tag"><span>A·5</span><b>Recommend</b><b style="--c:var(--enc)">Design</b><b style="--c:var(--wind)">Verify</b></div>
+          <h3>Round two: seven hypotheses</h3>
+          <p>The AI reads the evidence of the first walls and writes seven pieces of advice, such as taking away the solid wall that blocks the sun and using glass on the south-west side.</p>
+          <p>The designer adopts. Four of the seven are contained in a revised scheme that was already computed. The other three stay hypotheses and are labelled untested or uncertain.</p>
+          <p>Counted again, both middle activities improve and keep their sun: yoga reaches 92 % and market browsing 91 %. But aerobics, now sheltered by its neighbours, is too warm in 9 % of the hours instead of 3 %. Too much protection is also a failure, so the loop goes round once more.</p>
+        </div>
+        <div class="figs">
+          <figure><div class="shot"><a href="img/a5-advice.jpg"><img src="img/a5-advice.jpg" loading="lazy" width="1440" height="900" alt="Advice list on the left with one card open showing evidence, trade-off, how to verify and change; in the centre, walls being edited with labels such as d2 plus glass and d4 plus solid wall; evidence items on the right."></a></div><figcaption><span class="k">Recommend · round two</span><b>Left: the advice, each item tagged "hypothesis".</b> The open card shows its evidence, trade-off, how to verify it and the change it asks for. Centre: the proposed wall changes drawn on the scheme. Right: the evidence items the advice cites.</figcaption></figure>
+          <figure><div class="shot"><a href="img/a5-revised.jpg"><img src="img/a5-revised.jpg" loading="lazy" width="1440" height="900" alt="The revised walls with the numbers 91 plus 12 and 92 plus 27 above two activity areas; the advice list now shows tags reading tested as a set, untested and uncertain."></a></div><figcaption><span class="k">Verify · round two</span>The revised scheme, counted again on the same 178 hours. <b>In the advice list the tags have changed</b> from "hypothesis" to "tested as a set", "untested" or "uncertain".</figcaption></figure>
+        </div>
+      </article>
+
+      <article class="step" style="--c:var(--ev)">
+        <div class="txt">
+          <div class="tag"><span>A·6</span><b style="--c:var(--ai)">Recommend</b><b style="--c:var(--wind)">Verify</b><b>Stop</b></div>
+          <h3>Round three: walls that move, then stop</h3>
+          <p>The third round changes one thing. The neighbour's glass on the upwind side of aerobics becomes openable, so it can open when the space is too warm.</p>
+          <p>Counted over all 360 hours, the too-warm hours for aerobics fall from 14 % to 6 %, and the movable walls stand fully open in 43 % of the hours.</p>
+          <p>Three activities are now within range about nine hours in ten. That is enough, and the loop stops here. The reading room stays marked <em>uncertain</em>, because the air inside an enclosed room is not computed.</p>
+        </div>
+        <div class="figs pair">
+          <figure><div class="shot"><a href="img/a6-enough.jpg"><img src="img/a6-enough.jpg" loading="lazy" width="1440" height="900" alt="The final scheme with green labels reading Enough on three activity areas and a grey label reading Uncertain, room not computed, on the fourth."></a></div><figcaption><span class="k">Verify · enough?</span><b>Three verdicts read "Enough" and one reads "Uncertain".</b> The bars at top right show 94, 95 and 91 % of hours within range. Basis: 360 h, with wind near the walls as a 2D estimate.</figcaption></figure>
+          <figure><div class="shot"><a href="img/a6-handoff.jpg"><img src="img/a6-handoff.jpg" loading="lazy" width="1440" height="900" alt="The scheme annotated in pink: solid wall and roof to the north-east, open to the south, walls that move, glass toward the low sun."></a></div><figcaption><span class="k">After the loop</span>What the designer takes away is <b>a starting brief, not a form</b>: glass toward the low sun, a solid wall and roof to the north-east, open to the south, and walls that move.</figcaption></figure>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ENTRY B ================= -->
+<section id="entry-b">
+  <div class="wrap">
+    <div class="eyebrow"><b>05</b> Entry B · walkthrough</div>
+    <h2>A pavilion that already exists</h2>
+    <div class="col">
+      <p class="lead">The other way in. The designer brings a building: a small pavilion with a movable roof and openable glass, placed in the same park. Its walls stay. Only the roof and the glass can move.</p>
+    </div>
+
+    <div class="walk">
+      <article class="step" style="--c:var(--enc)">
+        <div class="txt">
+          <div class="tag"><span>B·1</span><b>Read</b><b style="--c:var(--wind)">Simulate</b></div>
+          <h3>Orientation first, by sun alone</h3>
+          <p>The tool lists what it recognises in the model: spaces, walls, roof panels and openings. Two enclosed rooms are not computed.</p>
+          <p>Then it turns the pavilion. At this spot, at most 21 % of the 360 hours have direct sun at all. Across eleven orientations the share of sun reaching the inside ranges from 5.4 % to 12.8 %. An orientation of 195° gives the most, though its neighbours differ only a little.</p>
+          <p class="note">This is a geometry check for sun only. It was made for an earlier version of the pavilion and has not been redone for the current one.</p>
+        </div>
+        <div class="figs">
+          <figure><div class="shot"><a href="img/b1-orientation.jpg"><img src="img/b1-orientation.jpg" loading="lazy" width="1440" height="900" alt="The pavilion as a glowing polygonal ring around a courtyard, with a panel at top left holding a bar chart of direct sun for eleven orientations; the 195 degree bar is highlighted."></a></div><figcaption><span class="k">Simulate · orientation</span>The pavilion in the park, with the park's wind drawn as cyan streaks. <b>The bar chart at top left shows direct sun inside for each orientation</b>, and the highlighted bar is 195°. The list on the right names each space and its kind of protection: outdoor with roof only, adjustable, tempered, conditioned.</figcaption></figure>
+        </div>
+      </article>
+
+      <article class="step" style="--c:var(--enc)">
+        <div class="txt">
+          <div class="tag"><span>B·2</span><b>Design</b></div>
+          <h3>The roof follows activity and weather; the glass follows the wind</h3>
+          <p>Under a clear sky, with the market in use, the roof opens and the sun comes in. In rain or snow it closes. That is a design rule, since rain is not computed. The roof also stays closed for aerobics, because opening it raises the too-warm hours from 6 % to 15 %.</p>
+          <p>In east wind (111 hours) the two outer glass walls open. In west wind (67 hours) they close. For the market in the roof-only end of the pavilion, suitable hours read 74 % with the glass always open, 80 % when it closes in west wind, and 84 % when it is always closed. Read these as a direction only.</p>
+        </div>
+        <div class="figs pair">
+          <figure><div class="shot"><a href="img/b2-roof.jpg"><img src="img/b2-roof.jpg" loading="lazy" width="1440" height="900" alt="The pavilion with part of its roof folded open and a label reading clear, market in use, roof opens."></a></div><figcaption><span class="k">Design · roof</span>Clear sky, market in use: <b>the movable roof panels fold open</b>. The readout on the right updates the share of hours with direct sun in each space.</figcaption></figure>
+          <figure><div class="shot"><a href="img/b2-glass.jpg"><img src="img/b2-glass.jpg" loading="lazy" width="1440" height="900" alt="The pavilion with dense cyan wind streaks arriving from the west and a label reading west wind, glass closes."></a></div><figcaption><span class="k">Design · glass</span>West wind: <b>the openable glass closes</b>. The streaks show wind direction on the site. They are not a measurement of the wind inside the pavilion.</figcaption></figure>
+        </div>
+      </article>
+
+      <article class="step" style="--c:var(--ai)">
+        <div class="txt">
+          <div class="tag"><span>B·3</span><b>Recommend</b><b style="--c:var(--wind)">Verify</b></div>
+          <h3>Six pieces of advice, then your turn</h3>
+          <p>The AI reads the pavilion's evidence pack and places three activities in three parts of the building. With roof and glass closed, suitable hours read 95.8 % for power yoga, 94.2 % for aerobics and 84.0 % for market browsing. In the open air the same spots read 59.7 %, 76.1 % and 55.7 %.</p>
+          <p>It advises keeping the glass normally closed. It leaves the roof to the designer, because closing it loses sun and opening it adds too-warm hours for aerobics. It marks sitting and reading as uncertain.</p>
+          <p>The last step hands over the controls. This panel is the one part of the demo that is operated freely.</p>
+        </div>
+        <div class="figs pair">
+          <figure><div class="shot"><a href="img/b3-advice.jpg"><img src="img/b3-advice.jpg" loading="lazy" width="1440" height="900" alt="Two advice cards on the left, Put Power yoga in R03 to R04 and Put Low-impact aerobics in R05 to R06, each with evidence, trade-off, how to verify and change."></a></div><figcaption><span class="k">Recommend</span>Two of the six items. <b>The trade-off line is where the AI argues against itself</b>: one space is given up for aerobics because it reads as over-protected there.</figcaption></figure>
+          <figure><div class="shot"><a href="img/b3-live.jpg"><img src="img/b3-live.jpg" loading="lazy" width="1440" height="900" alt="The pavilion with a control panel on the left for roof, glass, wind, rain and time of day, and a chart at the bottom comparing activities across all hours, east wind and west wind."></a></div><figcaption><span class="k">Verify · try it yourself</span><b>Left: switches for roof, glass, wind, rain and time of day.</b> Bottom: for each activity, the share of hours within range with and without the enclosure, over all hours, east-wind hours and west-wind hours.</figcaption></figure>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= STATUS ================= -->
+<section id="status">
+  <div class="wrap">
+    <div class="eyebrow"><b>06</b> Status</div>
+    <h2>What is real, and what is not yet</h2>
+    <div class="col">
+      <p class="lead">The public tool runs in Demo Mode. It shows a method working on two prepared cases. It is not yet an instrument you can point at your own project.</p>
+    </div>
+    <div class="ledger">
+      <div class="on" style="--c:var(--ev)">
+        <h3>Works today</h3>
+        <ul>
+          <li>The whole Demo Mode path: start page, two entries, input pages and the six-step workspace, in English and Chinese.</li>
+          <li>An activity library of twelve activities, each with met, clothing and a PET range labelled by where the range comes from. The park has results for four of them and the pavilion for all twelve.</li>
+          <li>Site wind for eight directions, sun and shade, and PET for every activity and hour were computed for these two cases with the methods described below.</li>
+          <li>Evidence packs in which every finding has an id, a value, its hour basis and a note on how far to trust it.</li>
+          <li>The pavilion panel, where roof, glass, wind and activity can be switched among the computed states.</li>
+        </ul>
+      </div>
+      <div style="--c:var(--sun)">
+        <h3>Pre-computed and replayed</h3>
+        <ul>
+          <li><strong>Results are not simulated live.</strong> Every number was computed beforehand and stored. The browser computes nothing.</li>
+          <li><strong>Demo activities are fixed.</strong> Choosing other activities on the input page does not change the demo, and the tool says so.</li>
+          <li><strong>The AI advice was generated beforehand.</strong> It was written once, on 9 December 2026, by a separate AI session that was given only the rule base and one evidence pack. It was saved unedited and is replayed. No AI runs when you open the page.</li>
+          <li><strong>"Adopt" switches to a scheme that was already computed.</strong> It does not recalculate a new design.</li>
+        </ul>
+      </div>
+      <div style="--c:var(--wind)">
+        <h3>An estimate, not a measurement</h3>
+        <ul>
+          <li><strong>Wind near walls is a 2D estimate.</strong> It treats walls as endlessly tall and has no roof, so shelter is overestimated. None of the runs reached its convergence target. Read it as a direction and an upper bound, never as a wind speed.</li>
+          <li>Opening the roof cannot change the wind in these results.</li>
+          <li>Sitting and reading is marked uncertain throughout, because the air inside an enclosed room is taken to be as cold as outdoors.</li>
+          <li>The pavilion's position and its 195° orientation are a trial placement.</li>
+        </ul>
+      </div>
+      <div style="--c:var(--enc)">
+        <h3>Designed and documented, not built</h3>
+        <ul>
+          <li><strong>Full Mode.</strong> Its card on the start page cannot be entered, and the "CFD connected" check is a placeholder that always reads "not connected".</li>
+          <li>Importing your own site or building model.</li>
+          <li>A custom activity with your own met and clothing values.</li>
+          <li>Other seasons and other hours of the day.</li>
+          <li>Live AI advice, and recalculation after a design change.</li>
+        </ul>
+      </div>
+    </div>
+
+    <figure style="margin-top:2.5rem;max-width:60rem">
+      <div class="shot"><a href="img/s-start.jpg"><img src="img/s-start.jpg" loading="lazy" width="1060" height="540" alt="The tool's start page: a connection check reading CFD not connected, a greyed-out Full Mode card marked not available yet, and a Demo Mode card marked ready."></a></div>
+      <figcaption><span class="k">Tool screenshot · start page</span>The tool states its own status before anything else. <b>Full Mode is greyed out and marked "not available yet"</b>, and Demo Mode says it uses pre-computed results.</figcaption>
+    </figure>
+
+    <h3 style="margin-top:3.5rem">What a Full Mode would add</h3>
+    <div class="col">
+      <p>The handoff notes in the repository describe the path in order of usefulness.</p>
+      <ul class="plain">
+        <li><strong>A small compute program on the designer's own computer</strong> that the page can talk to, with a real connection check.</li>
+        <li><strong>Custom activities.</strong> This is the cheapest real result, because the PET calculation already accepts any met and clothing value. One open question remains: a new activity has no comfort range, so the designer must supply one.</li>
+        <li><strong>Importing a building</strong> in the same format as the pavilion, with an exporter from Rhino.</li>
+        <li><strong>Live advice.</strong> Each round, the evidence pack built from new results would go to an AI model, and the stored advice would be kept as a fallback.</li>
+        <li><strong>A wind source for new geometry.</strong> This is the hardest part. A new wall or a new building has no wind data until a CFD link exists or a clearly declared rough estimate is used.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= METHOD ================= -->
+<section id="method">
+  <div class="wrap">
+    <div class="eyebrow"><b>07</b> Method and data</div>
+    <h2>Where the numbers come from</h2>
+    <dl class="meth">
+      <dt>Weather</dt><dd>A typical-year weather file for Vancouver International Airport (CWEC 2020). The design window is December to February, 12:00 to 16:00: 360 hours. Over those hours the air temperature averages 6.3 °C, between 0.7 and 13.8 °C.</dd>
+      <dt>Site</dt><dd>Emery Barnes Park with the surrounding buildings as simple blocks from the City of Vancouver's 2009 building outlines. Paths and park features come from OpenStreetMap, and trees from the City's public tree data. Trees are drawn but not counted in wind or shade.</dd>
+      <dt>Wind</dt><dd>Wind at a person = airport wind × a site factor × a shelter factor. The site factor comes from a coarse 3D airflow simulation of the park and its towers, one run per direction. The shelter factor near walls comes from a 2D plan-view flow, which is the estimate described above.</dd>
+      <dt>Sun</dt><dd>Hour by hour, direct sun is traced against the building blocks, walls and closed roofs. Glass is taken as fully clear.</dd>
+      <dt>PET</dt><dd>Computed for every point, hour and activity with the Ladybug Tools comfort library, from air temperature, radiant temperature, wind and humidity together with the activity's met and clothing.</dd>
+      <dt>Ranges</dt><dd>Vancouver has no local PET study. Ranges for people sitting or standing (11–21 °C) are borrowed from field studies in Cambridge and Sheffield, and the range for walking (10–18 °C) from Glasgow.<sup><a href="#ref-3">3</a></sup> Other ranges are set by the designer or assumed, and the tool labels each one. All ranges are inputs that can be replaced.</dd>
+    </dl>
+
+    <h3>The activity library</h3>
+    <div class="tbl" tabindex="0" role="region" aria-label="Activity library table">
+      <table>
+        <thead><tr><th>Activity</th><th class="r">met</th><th class="r">clo</th><th class="r">PET range °C</th><th>Range is</th></tr></thead>
+        <tbody>
+          <tr class="demo"><td>Sitting, reading</td><td class="r">1.0</td><td class="r">1.67</td><td class="r">11–21</td><td><span class="src l">literature</span></td></tr>
+          <tr><td>Sitting, talking</td><td class="r">1.3</td><td class="r">1.67</td><td class="r">11–21</td><td><span class="src l">literature</span></td></tr>
+          <tr><td>Standing, talking</td><td class="r">1.3</td><td class="r">1.33</td><td class="r">11–21</td><td><span class="src l">literature</span></td></tr>
+          <tr><td>Light standing work (stall)</td><td class="r">1.8</td><td class="r">1.67</td><td class="r">10–18</td><td><span class="src a">assumed</span></td></tr>
+          <tr><td>Walking slowly</td><td class="r">2.8</td><td class="r">1.25</td><td class="r">10–18</td><td><span class="src l">literature</span></td></tr>
+          <tr class="demo"><td>Market browsing / standing crafts</td><td class="r">3.3</td><td class="r">1.14</td><td class="r">10–28</td><td><span class="src d">set by the designer</span></td></tr>
+          <tr><td>Walking, moderate</td><td class="r">3.8</td><td class="r">1.02</td><td class="r">10–18</td><td><span class="src a">assumed</span></td></tr>
+          <tr class="demo"><td>Power yoga</td><td class="r">4.0</td><td class="r">0.78</td><td class="r">10–25</td><td><span class="src d">set by the designer</span></td></tr>
+          <tr class="demo"><td>Low-impact aerobics</td><td class="r">4.8</td><td class="r">0.78</td><td class="r">10–25</td><td><span class="src d">set by the designer</span></td></tr>
+          <tr><td>Folk dance</td><td class="r">5.0</td><td class="r">1.00</td><td class="r">10–25</td><td><span class="src d">set by the designer</span></td></tr>
+          <tr><td>Badminton (social)</td><td class="r">5.5</td><td class="r">0.64</td><td class="r">10–18</td><td><span class="src a">assumed</span></td></tr>
+          <tr><td>Basketball (game)</td><td class="r">8.0</td><td class="r">0.44</td><td class="r">10–35</td><td><span class="src d">set by the designer</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note"><span class="c-ev">●</span> = one of the four activities in the park demo. met = metabolic rate, the heat the body produces. clo = clothing insulation. Labels are the tool's own.</p>
+
+    <figure style="margin-top:3rem;max-width:56rem">
+      <div class="shot"><a href="img/pet-inputs.svg"><img src="img/pet-inputs.svg" loading="lazy" width="612" height="657" alt="Diagram: six inputs to PET on the left, each with a small chart of how far it moves PET across its winter range. Air temperature 9.6 degrees, humidity 0.8, wind 6.9, radiation 10.3, activity 16.4, clothing 4. A model block in the middle leads to one output temperature compared with a comfort range."></a></div>
+      <figcaption><span class="k">Diagram by the author · computed</span><b>What moves PET in a Vancouver winter.</b> Each small chart changes one input across its winter range and holds the other five at a base condition. The pink number is how far PET moves, the green band is the comfort range of the base activity, and the ring marks the base condition. Activity moves it most (16.4 °C), ahead of radiation, air temperature and wind. The numbers depend on how wide each range is taken, so the diagram describes these winter ranges and is not a general law. The wind factor of 0.3 is a round figure for illustration.</figcaption>
+    </figure>
+
+    <h3>Limits</h3>
+    <div class="col">
+      <ul class="plain">
+        <li>Rain is not modelled. "Stay dry" appears only as a design rule.</li>
+        <li>The air inside enclosed rooms is not computed, and neither are heated or conditioned spaces. Only the semi-outdoor part of the gradient is calculated.</li>
+        <li>Comfort ranges are borrowed or set by hand, and only a few have a published basis.</li>
+        <li>The wall rule and the display cut-offs are trial settings, and the tool labels them as such.</li>
+        <li>Building outlines date from 2009. The site wind model is coarse and has not been checked against another method.</li>
+        <li>Only winter midday exists. Nothing here speaks for summer, mornings or evenings.</li>
+      </ul>
+      <p>These limits are stated on the tool's own screens as well. Every figure there is printed with the hours it was counted on and the method behind it.</p>
+    </div>
+
+    <h3>Sources</h3>
+    <ol class="refs">
+      <li id="ref-1">City of Vancouver, <em>Shape Your City: Home Heating and Cooling</em>, 2022. The page gives no data year.</li>
+      <li id="ref-2">Parkinson, Schiavon, de Dear and Brager (2021), "Overcooling of offices reveals gender inequity in thermal comfort", <em>Scientific Reports</em> 11.</li>
+      <li id="ref-3">Sitting and standing: Pantavou et al. (2018), ranges for Cambridge and Sheffield read from the published plot, about ±1 °C. Walking: Krüger et al. (2017), Glasgow.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ================= CREDITS ================= -->
+<section id="credits">
+  <div class="wrap">
+    <div class="eyebrow"><b>08</b> Credits</div>
+    <h2>Made with</h2>
+    <dl class="meth">
+      <dt>Author</dt><dd><span data-fill="name-aff">The author named at the top of this page.</span> Concept, tool logic, design decisions and the thesis this tool belongs to.</dd>
+      <dt>Course</dt><dd>ARCH 540, Fall 2026. Final submission, December 2026.</dd>
+      <dt>Modelling</dt><dd>Rhino, for the pavilion model and drawings.</dd>
+      <dt>Computation</dt><dd>Python with the Ladybug Tools comfort library for PET. OpenFOAM for airflow: a coarse 3D site model set up through Eddy3D, and the 2D estimate near walls.</dd>
+      <dt>Interface</dt><dd>A static web page drawn with three.js. It needs no installation and no account.</dd>
+      <dt>AI assistance</dt><dd>Claude (Anthropic) was used as a coding and writing assistant throughout, and a separate Claude session wrote the stored advice that the demo replays. The author made the decisions on logic, ranges and what to show.</dd>
+      <dt>Data</dt><dd>CWEC 2020 weather file for Vancouver International Airport. City of Vancouver open data for building outlines and trees. OpenStreetMap for paths.</dd>
+    </dl>
+    <div class="cta" style="margin-top:2.5rem">
+      <a class="btn go" href="../Assignment_2/02_Prototypes/Version_03/tool/index.html">Open the tool <span aria-hidden="true">→</span></a>
+      <a class="btn" href="https://github.com/Ay-xa/ARCH-540">Repository on GitHub</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <div><h4>Just Enough</h4><p>A design aid for climatic protection.<br>Prototype 3, Demo Mode.</p></div>
+    <div><h4>Contact</h4><p data-fill="contact"><a href="#top">Author and contact at the top of this page</a></p></div>
+    <div><h4>Context</h4><p>ARCH 540, UBC School of Architecture and Landscape Architecture.<br>December 2026.</p></div>
+  </div>
+</footer>
+
+<script>
+/* Demonstration slot: the 3D demo is heavy, so it loads only when the visitor asks for it. */
+(function(){
+  var p=document.getElementById('poster'),st=document.getElementById('stage');
+  if(!p)return;
+  p.addEventListener('click',function(){
+    var f=document.createElement('iframe');
+    f.src='../Assignment_2/04_Presentation/Site_Demo/evolution_v4.html';f.title='Just Enough, the narrated demonstration';f.allow='fullscreen';
+    st.appendChild(f);p.remove();f.focus();
+  });
+})();
+/* The author line is written once, in the hero. Copy it to the credits and the footer. */
+(function(){
+  var n=document.getElementById('author-name'),a=document.getElementById('author-aff'),m=document.getElementById('author-mail');
+  if(!n||!m)return;
+  document.querySelectorAll('[data-fill="name-aff"]').forEach(function(e){e.textContent=n.textContent+(a?', '+a.textContent:'')+'.'});
+  document.querySelectorAll('[data-fill="contact"]').forEach(function(e){e.textContent='';e.appendChild(document.createTextNode(n.textContent));e.appendChild(document.createElement('br'));var l=document.createElement('a');l.href=m.getAttribute('href');l.textContent=m.textContent;e.appendChild(l)});
+})();
+/* Mark the current section in the top bar. No scroll behaviour is changed. */
+(function(){
+  if(!('IntersectionObserver' in window))return;
+  var links={};document.querySelectorAll('#bar nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a});
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){for(var k in links)links[k].removeAttribute('aria-current');if(links[e.target.id])links[e.target.id].setAttribute('aria-current','true')}})},{rootMargin:'-45% 0px -50% 0px'});
+  for(var k in links){var s=document.getElementById(k);if(s)io.observe(s)}
+})();
+</script>
+</body>
+</html>

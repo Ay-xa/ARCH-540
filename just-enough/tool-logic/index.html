@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Just Enough — tool logic (checking a space, neon)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* 一个固定舞台，按键一拍一拍走。由 E_logic_sda_neon 另存（2026-12-06）：按新的方法文字改成"检查一个空间"的六步流程
+   READ → SIMULATE → DIAGNOSE → RECOMMEND → DESIGN → VERIFY；去掉了五段梯度、采光引子和结尾的"不同意图"段。
+   画面上的冷暖图、百分比、目标线都是示意，不是工具结果。
+   2026-12-09：按用户新讲稿改。活动换成 Power yoga（4.0 met）；删掉 PET 冷暖图那一拍（并进四层那一拍）；仪表改叫 Suitable hours；
+   第一轮重做成三拍（在整块场地上找合适的地方 → 把活动和棚子放上去 → 加一道迎风墙）；第二轮开头不再回放；建议卡放大；
+   右边的邻居建筑改到屋顶之后画（遮挡顺序）；新加 kit-of-parts 一拍；"enclosed, heated" 改成 "enclosed, conditioned"（整块地面发热 + 屋顶机组）。
+   2026-12-09（第二次）：第一轮第一拍先把镜头拉远，看一块更大的、好坏不均的场地（只在这一拍出现），再拉回来；瑜伽范围改成 10–25；仪表名改回 Comfortable space-time ratio。 */
+:root{
+  --bg:#0a0c26;--panel:#10143a;--ink:#cfd6ff;--ink2:#9aa3e0;--muted:#6b74b8;--line:#232a6b;--axis:#3a4296;
+  --accent:#3df2ff;--wind:#3df2ff;--enc:#ff9fd6;--bld:#8a63ff;--sun:#ffe24a;--ai:#b79cff;--ok:#35d695;--no:#ff6b8b;--met:#ff4d6d;
+  --font:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05061a;overflow:hidden}
+body{display:grid;place-items:center;font-family:var(--font);color:var(--ink)}
+.frame{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;container-type:inline-size;overflow:hidden;cursor:pointer;user-select:none;
+  background:radial-gradient(120% 90% at 50% 42%,#11164c 0%,#0a0c26 58%,#070820 100%)}
+svg#stage{position:absolute;inset:0;width:100%;height:100%}
+
+/* ---- 文字层 ---- */
+.head{position:absolute;left:4cqw;top:3.2cqw;max-width:37cqw}
+.beat{font-size:.9cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);min-height:1.4cqw}
+.headline{font-weight:500;color:#fff;font-size:2cqw;line-height:1.24;margin-top:.6cqw;transition:opacity .35s}
+.frame.title .headline{font-size:4.6cqw;letter-spacing:.01em}
+.frame.title .head{max-width:72cqw}
+.frame.title .sub{font-size:1.45cqw;color:var(--ink);line-height:1.6}
+.frame.big .head{max-width:72cqw}
+.frame.big .headline{font-size:3cqw}
+.sub{font-size:1.1cqw;color:var(--ink2);margin-top:.8cqw;line-height:1.4;transition:opacity .35s;white-space:pre-line}
+.caption{position:absolute;left:50%;transform:translateX(-50%);bottom:10.2cqw;width:68cqw;text-align:center;font-size:1.15cqw;line-height:1.45;color:var(--ink);font-weight:500;transition:opacity .35s;text-shadow:0 0 .5cqw #0a0c26,0 0 .5cqw #0a0c26}
+.caption b{color:var(--accent);font-weight:600}
+.fade{opacity:0}
+.dots{position:absolute;right:4cqw;top:3.4cqw;display:flex;gap:.8cqw}
+.dots .grp{display:flex;gap:.26cqw}
+.dots i{width:.5cqw;height:.5cqw;border-radius:50%;background:var(--axis);transition:background .3s,transform .3s}
+.dots i.done{background:var(--muted)}
+.dots i.cur{background:var(--accent);transform:scale(1.5)}
+.illus{position:absolute;right:4cqw;top:5.4cqw;font-size:.78cqw;color:var(--ink2);border:1px dashed var(--axis);border-radius:99px;padding:.25cqw .8cqw;opacity:0;transition:opacity .4s}
+.illus.on{opacity:1}
+.hint{position:absolute;right:4cqw;bottom:.9cqw;font-size:.7cqw;color:var(--axis)}
+.ainote{position:absolute;left:4cqw;bottom:.9cqw;font-size:.72cqw;color:var(--muted)}
+.ainote i{display:inline-block;width:.55cqw;height:.55cqw;border-radius:50%;background:var(--ai);margin-right:.5cqw;vertical-align:baseline}
+
+/* ---- 底部的轨道：六个步骤，谁来做 ---- */
+.rail{position:absolute;left:4cqw;right:4cqw;bottom:3cqw;height:5.2cqw;display:flex;gap:.5cqw;opacity:0;pointer-events:none;transition:opacity .5s}
+.rail.on{opacity:1}
+.seg{flex:1;position:relative;border-radius:.6cqw;padding:.55cqw .6cqw;background:rgba(16,20,58,.88);border:1px solid var(--line);display:flex;gap:.5cqw;align-items:flex-start;overflow:hidden;transition:background .5s,border-color .5s,color .5s,transform .4s,box-shadow .4s}
+.seg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:.26cqw;background:var(--c)}
+.seg .n{font-size:1.45cqw;line-height:1;color:var(--axis);transition:color .4s}
+.seg .nm{font-weight:600;font-size:.98cqw;letter-spacing:.1em}
+.seg .who{font-size:.72cqw;margin-top:.22cqw;color:var(--ct);transition:color .4s}
+.seg .df{font-size:.66cqw;color:var(--muted);margin-top:.14cqw;transition:color .4s;white-space:nowrap}
+.seg.a{--c:var(--enc);--ct:var(--enc)}
+.seg.c{--c:var(--accent);--ct:var(--accent)}
+.seg.i{--c:var(--ai);--ct:var(--ai)}
+.seg.ci{--c:linear-gradient(90deg,var(--accent),var(--ai));--ct:#bfe6ff}
+.seg.ca{--c:linear-gradient(90deg,var(--accent),var(--enc));--ct:#bfe6ff}
+.seg.cur{background:var(--c);color:#0a0c26;border-color:transparent;transform:translateY(-.5cqw);box-shadow:0 0 1cqw rgba(61,242,255,.2)}
+.seg.cur .who,.seg.cur .n,.seg.cur .df{color:rgba(10,12,38,.8)}
+#steps.stop .seg:last-child .df{display:inline-block;margin-top:.2cqw;padding:.08cqw .55cqw;border-radius:99px;background:#0a0c26;color:var(--ok);letter-spacing:.06em}
+
+/* ---- 舞台里的图层 ---- */
+#scene{transform-origin:860px 430px;transition:transform 1s cubic-bezier(.2,.7,.2,1)}
+.L.plane.on.down{transform:translateY(0);opacity:0;transition:transform .9s cubic-bezier(.3,.6,.2,1),opacity .45s ease .6s}
+.shrink #scene{transform:translate(-64px,14px) scale(.82)}
+.hero #scene{transform:translate(120px,44px)}
+.L{opacity:0;transition:opacity .6s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.L.on{opacity:1}
+.L.rise{transform:translateY(26px)}
+.L.rise.on{transform:none}
+.L.drop{transform:translateY(-30px)}
+.L.drop.on{transform:none}
+.L.plane{transform:translateY(0);transition:opacity .5s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.L.plane.on{transform:translateY(calc(var(--lift)*-1px))}
+/* 第一轮：棚子先变成很淡的影子；建议卡那一拍：场景压暗，只留西边那道虚线墙 */
+.ghost #scene #L-roof.on,.ghost #scene #L-posts.on{opacity:.16}
+/* 镜头拉远：只动 #scene，外面的面板不跟着缩 */
+.wide #scene{transform:translate(26px,-15px) scale(.4)}
+.wide #L-patch polygon{stroke-width:5px}
+#L-farA polygon,#L-farA line,#L-farB polygon,#L-farB line{stroke-width:2.6px}
+#L-farMap .windl{stroke-width:5px;stroke-dasharray:30 50}
+.dimscene #scene .L.on:not(#L-pW){opacity:.26}
+.scell{stroke:#0b0e2e;stroke-width:.7}
+.hcell{fill:#ff5a3c;opacity:0;transition:opacity .7s ease}
+#L-heatF.on .hcell{opacity:var(--o)}
+.eq{fill:#2a1430;fill-opacity:.92;stroke:#ff9a4a;stroke-width:1.7;stroke-linejoin:round}
+.eql{stroke:#ff9a4a;stroke-width:1.3;stroke-linecap:round;fill:none}
+.cardbox{filter:drop-shadow(0 0 9px rgba(183,156,255,.75));animation:cardglow 2.8s ease-in-out infinite}
+@keyframes cardglow{0%,100%{filter:drop-shadow(0 0 6px rgba(183,156,255,.5))}50%{filter:drop-shadow(0 0 15px rgba(183,156,255,.95))}}
+.kitsel{opacity:0;transition:opacity .6s ease}
+#L-kit.pick .kitsel{opacity:1}
+#L-kit .kc{transition:opacity .6s ease}
+#L-kit.pick .kc:not(.sel){opacity:.62}
+#stage .L{transform-origin:860px 430px}
+#stage .L .stg{opacity:0;transform:translateY(12px);transition:opacity .6s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+#stage .L.on .stg{opacity:1;transform:none}
+svg text{font-family:var(--font);fill:var(--ink);paint-order:stroke;stroke:#0a0c26;stroke-width:3px;stroke-linejoin:round}
+.nh text,text.nh{stroke:none}
+.t-s{font-size:12.5px;fill:var(--ink2)}
+.t-m{font-size:14.5px;font-weight:500}
+.t-l{font-size:20px;font-weight:600}
+.t-xl{font-size:36px;font-weight:500}
+.t-k{font-size:11.5px;letter-spacing:.1em;fill:var(--ink2);text-transform:uppercase}
+.lead{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 4;fill:none}
+.star{fill:#cfd6ff}
+.tw{animation:tw 5s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.12}50%{opacity:.75}}
+/* 围合：粉色线框，面很淡；虚线 = 还没定 */
+.wallp{fill:var(--enc);fill-opacity:.1;stroke:var(--enc);stroke-width:1.6;stroke-linejoin:round}
+.wallm{stroke:var(--enc);stroke-width:.8;stroke-opacity:.42}
+.roofp{fill:var(--enc);fill-opacity:.045;stroke:var(--enc);stroke-width:1.4;stroke-linejoin:round}
+.dash{fill:var(--enc);fill-opacity:.03;stroke:var(--enc);stroke-width:1.6;stroke-dasharray:7 7;stroke-linejoin:round}
+.pulse{animation:pulse2 2.6s ease-in-out infinite}
+@keyframes pulse2{0%,100%{opacity:.45}50%{opacity:1}}
+.cell{fill:transparent;stroke:var(--axis);stroke-width:.6;stroke-opacity:0;transition:fill .55s ease,stroke-opacity .5s}
+.grid .cell{stroke-opacity:.9}
+.mark{font-size:17px;font-weight:600;text-anchor:middle;stroke:none;transition:opacity .4s}
+.reachc{fill:var(--sun);transition:opacity .8s}
+.ring{fill:none;stroke:var(--met);stroke-width:1.2;transform-box:fill-box;transform-origin:center;animation:pulse 2.8s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.4);opacity:.7}100%{transform:scale(1.08);opacity:0}}
+.bob{animation:bob 1.1s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+/* 风：会流动的青色短线，底下一条很淡的轨迹 */
+.windb{fill:none;stroke:var(--wind);stroke-width:1;stroke-opacity:.16}
+.windl{fill:none;stroke:var(--wind);stroke-width:2;stroke-linecap:round;stroke-dasharray:18 34;animation:flow 1.3s linear infinite;opacity:.9}
+@keyframes flow{to{stroke-dashoffset:-52}}
+.windG{filter:drop-shadow(0 0 3px rgba(61,242,255,.5))}
+#sunDisc{transition:transform .8s cubic-bezier(.3,.6,.3,1)}
+.sunray{stroke:var(--sun);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:2 7;opacity:.75;transition:opacity .4s}
+.dimsun .sunray{opacity:.2}
+.gfill{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);transition:transform 1s cubic-bezier(.2,.7,.2,1),fill .5s}
+#gBefore{transition:opacity .4s,transform 1s cubic-bezier(.2,.7,.2,1)}
+.lamp rect{fill:var(--panel);stroke:var(--line);transition:fill .4s,stroke .4s}
+.lamp text{fill:var(--muted);font-size:13px;font-weight:500;stroke:none;transition:fill .4s}
+.lamp.on rect{fill:var(--c);stroke:var(--c)}
+.lamp.on text{fill:#0a0c26}
+.tab rect{fill:var(--panel);stroke:var(--line);transition:fill .4s,stroke .4s}
+.tab text{fill:var(--ink2);font-size:12.5px;stroke:none;transition:fill .4s}
+.tab.on rect{fill:var(--ink);stroke:var(--ink)}
+.tab.on text{fill:#0a0c26}
+#L-thr .mk{transform:translateX(0);transition:transform 1.3s cubic-bezier(.2,.7,.2,1)}
+#L-thr.on .mk{transform:translateX(var(--x))}
+.prow rect{fill:transparent;stroke:transparent;transition:fill .4s,stroke .4s}
+.prow.now rect{fill:rgba(183,156,255,.14);stroke:var(--ai)}
+.prow.done{opacity:.5}
+.prow.later{opacity:.42}
+.prow.alt rect{stroke:var(--ai);stroke-dasharray:4 3}
+.prow.alt{opacity:.9}
+.glassp{fill:#bfe6ff;fill-opacity:.07;stroke:#bfe6ff;stroke-width:1.5;stroke-dasharray:8 5;stroke-linejoin:round}
+.glassm{stroke:#bfe6ff;stroke-width:.8;stroke-opacity:.5}
+.waveh{fill:none;stroke:#ff9a4a;stroke-width:2;stroke-linecap:round;animation:pulse2 2.2s ease-in-out infinite}
+/* 光晕：收着用 */
+#L-wN,#L-wW,#L-wE,#L-roof,#L-posts{filter:drop-shadow(0 0 3px rgba(255,159,214,.32))}
+#L-nb,#L-nbE{filter:drop-shadow(0 0 3px rgba(138,99,255,.35))}
+#L-trees{filter:drop-shadow(0 0 3px rgba(176,108,255,.35))}
+@media (prefers-reduced-motion:reduce){#scene{transition:none}.ring,.windl,.tw,.bob,.pulse,.waveh,.cardbox{animation:none}}
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+  <svg id="stage" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet"></svg>
+
+  <div class="head">
+    <div class="beat" id="beat"></div>
+    <div class="headline" id="headline"></div>
+    <div class="sub" id="sub"></div>
+  </div>
+  <div class="dots" id="dots"></div>
+  <div class="caption" id="caption"></div>
+  <div class="illus" id="illus">illustrative — not tool results</div>
+
+  <div class="rail" id="steps"></div>
+  <div class="ainote"><i></i>AI steps describe the method, not the current state of the software.</div>
+  <div class="hint">← → to move · F fullscreen</div>
+</div>
+
+<script>
+/* ============ 轴测投影（画面的下方是南） ============ */
+const S=40, C=Math.cos(Math.PI/6), OX=860, OY=290;
+const P=(x,y,z=0)=>[OX+(x-y)*C*S, OY+(x+y)*.5*S-z*S];
+const pts=a=>a.map(p=>P(...p).map(n=>n.toFixed(1)).join(',')).join(' ');
+const NS='http://www.w3.org/2000/svg';
+const stage=document.getElementById('stage');
+function el(tag,attrs={},parent=stage,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;parent.appendChild(e);return e}
+let PARENT=stage;
+function layer(id,cls=''){return el('g',{id:'L-'+id,class:'L '+cls},PARENT)}
+function poly(a,cls,parent,extra={}){return el('polygon',{points:pts(a),class:cls,...extra},parent)}
+function seg3(a,b,at,parent){const p=P(...a),q=P(...b);return el('line',{x1:p[0].toFixed(1),y1:p[1].toFixed(1),x2:q[0].toFixed(1),y2:q[1].toFixed(1),...at},parent)}
+const W=8, D=6, H=3;      // 空间：8 × 6 m，高 3 m
+const HERE0=[4.3,3.2];    // 人站的位置
+const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function mix(stops,t){t=clamp(t)*(stops.length-1);const i=Math.min(Math.floor(t),stops.length-2),f=t-i;const a=hex(stops[i]),b=hex(stops[i+1]);return `rgb(${a.map((v,k)=>Math.round(lerp(v,b[k],f))).join(',')})`}
+let seed=11;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// 一条看得清的箭头：线 + 实心箭头
+function arrow(g,x1,y1,x2,y2,o={}){const c=o.c||'#eef1ff',w=o.w||2.6,hs=o.hs||13,a=Math.atan2(y2-y1,x2-x1),bx=x2-Math.cos(a)*hs,by=y2-Math.sin(a)*hs,nx=-Math.sin(a)*hs*.52,ny=Math.cos(a)*hs*.52;
+  el('line',{x1,y1,x2:bx.toFixed(1),y2:by.toFixed(1),stroke:c,'stroke-width':w,'stroke-linecap':'round',...(o.dash?{'stroke-dasharray':o.dash}:{})},g);
+  el('polygon',{points:`${x2},${y2} ${(bx+nx).toFixed(1)},${(by+ny).toFixed(1)} ${(bx-nx).toFixed(1)},${(by-ny).toFixed(1)}`,fill:c},g)}
+function smooth(p){let d=`M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;for(let i=0;i<p.length-1;i++){const p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;
+  d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`}return d}
+
+/* 小人：细线 + 圆点的头。脚在 (0,0) */
+function fig(type,c='#eef1ff'){
+  const ln=(x1,y1,x2,y2,w=2.4,col=c)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const head=(x,y)=>`<circle cx="${x}" cy="${y}" r="4.6" fill="${c}"/>`;
+  if(type==='sit')return ln(-16,-12,10,-12,2,'#6b74b8')+ln(-13,-12,-13,0,2,'#6b74b8')+ln(7,-12,7,0,2,'#6b74b8')+ln(-5,-15,-5,-36)+ln(-5,-15,9,-15)+ln(9,-15,11,-1)+ln(-5,-31,5,-25)+ln(4,-25,13,-29,2.6,'#3df2ff')+head(-5,-43);
+  return ln(0,-20,-7,0)+ln(0,-20,8,-1)+ln(0,-20,0,-39)+ln(0,-37,-12,-46)+ln(0,-37,12,-46)+head(0,-48);   // 跳舞：两臂举起
+}
+
+/* ============ 画场景（从后往前） ============ */
+{const defs=el('defs');const mk=(id,stops)=>{const lg=el('linearGradient',{id},defs);stops.forEach((c,i)=>el('stop',{offset:i/(stops.length-1),'stop-color':c},lg))};
+ mk('gPet',['#3552d8','#333a78','#e8cf52']);mk('gWind',['#141a52','#2fc4d6']);mk('gShare',['#151b55','#35d695']);mk('gSunL',['#1a1c40','#e6cc4a']);
+ {const rg=el('radialGradient',{id:'gMet'},defs);[[0,.4],[.55,.2],[1,0]].forEach(([o,a])=>el('stop',{offset:o,'stop-color':'#ff4d6d','stop-opacity':a},rg))}
+ {const rg=el('radialGradient',{id:'gSunH'},defs);[[0,.55],[.5,.18],[1,0]].forEach(([o,a])=>el('stop',{offset:o,'stop-color':'#ffe24a','stop-opacity':a},rg))}
+ {const a=P(0,3,1),b=P(W,3,1);const lg=el('linearGradient',{id:'gWf',gradientUnits:'userSpaceOnUse',x1:a[0],y1:a[1],x2:b[0],y2:b[1]},defs);el('stop',{offset:0,'stop-color':'#3df2ff','stop-opacity':1},lg);el('stop',{offset:1,'stop-color':'#3df2ff','stop-opacity':.28},lg)}
+ const f=el('filter',{id:'soft',x:'-20%',y:'-20%',width:'140%',height:'140%'},defs);el('feGaussianBlur',{stdDeviation:7},f)}
+// 星空（很安静）
+{const g=el('g',{id:'stars'});const cols=['#cfd6ff','#cfd6ff','#cfd6ff','#9aa3e0','#3df2ff','#ffe24a','#ff9fd6'];
+ for(let i=0;i<130;i++){const tw=rnd()<.25;el('circle',{cx:(rnd()*1600).toFixed(0),cy:(rnd()*760).toFixed(0),r:(.5+rnd()*1).toFixed(2),fill:cols[Math.floor(rnd()*cols.length)],opacity:(.18+rnd()*.42).toFixed(2),...(tw?{class:'tw',style:`animation-delay:${(-rnd()*5).toFixed(1)}s`}:{})},g)}}
+const scene=el('g',{id:'scene'});PARENT=scene;
+const siteScore=(x,y)=>{const e=Math.exp,wW=.8/(1+e((x+1.1)/.6))+.12*(1-(x+3)/14),cS=.7*e(-(((y-8)/1.45)**2)),cN=.75*e(-(((y+1.6)/1.25)**2)),cE=.7*e(-(((x-9.9)/1.5)**2+((y-3.5)/3.2)**2));
+  const shade=.5*e(-(((x+1.8)/1.2)**2+((y-6.6)/1.6)**2));return clamp(.15+.85*(1-shade)-clamp(wW+cS+cN+cE))};
+// 更大的场地（只在第一轮第一拍、镜头拉远时出现）：多几栋邻居和几棵树，让"合适程度"好坏不均。全是示意，不是工具的计算
+const FB=[[-13,-11,-7,-7,6,0],[-4,-12,4,-9,4,0],[8,-12,14,-8,7,0],[15,-6,21,-2,5,0],[-13,-3,-8,3,5,0],[-15,9,-9,14,5,1],[3,14,10,18,4,1],[15,12,22,16,4,1],[17,2,22,6,3,1]];   // x0,y0,x1,y1,高,是否在前面
+const ALLB=[...FB,[1,-3,6,-1.2,3.6],[9.3,-2.5,11,2,2.4]],FCH=[[6,-15,-3],[-5,-15,8],[7.8,11,23]];   // FCH：楼之间的风道 [y, x 从, x 到]
+function farScore(x,y){let wind=.5+.1*(1-(x+15)/38),sun=1;
+  for(const [x0,y0,x1,y1,z] of ALLB){const L=1.2*z+3,Ls=1.7*z;if(x>x1&&x<x1+L&&y>y0-.5&&y<y1+.5)wind*=1-.8*(1-(x-x1)/L);   // 楼的背风一侧风小
+    if(x>x0-.5&&x<x1+1.5&&y<y0&&y>y0-Ls)sun=Math.min(sun,.2+.8*((y0-y)/Ls)**1.5)}                                          // 楼的北边是长影子
+  for(const [yc,a,b] of FCH)if(x>a&&x<b)wind+=.5*Math.exp(-(((y-yc)/1.5)**2));
+  const far=clamp(.95*sun-wind-.02)*.8,d=Math.max(-3-x,x-11,-3-y,y-9,0),w=Math.exp(-d/2);
+  return far*(1-w)+siteScore(clamp(x,-2.5,10.5),clamp(y,-2.5,8.5))*w}
+function farTree(g,x,y,r){const a=P(x,y,0),b=P(x,y,1.6),c=[b[0],b[1]-r*.75];el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#c79aea'},g);
+  el('circle',{cx:c[0],cy:c[1],r,fill:'#9a35ee','fill-opacity':.22,stroke:'#b06cff','stroke-width':2.5},g)}
+const seedKeep=seed;   // 这一段用掉的随机数不影响后面（别的画面的窗和树保持原样）
+{const g=layer('farG');poly([[-15,-13],[23,-13],[23,19],[-15,19]],'',g,{fill:'#0b0e2e','fill-opacity':.92,stroke:'#3a4296','stroke-width':3})}
+{const g=layer('farMap');for(let y=-13;y<19;y+=2)for(let x=-15;x<23;x+=2){const cx=x+1,cy=y+1;if(cx>-3&&cx<11&&cy>-3&&cy<9)continue;if(FB.some(b=>cx>b[0]&&cx<b[2]&&cy>b[1]&&cy<b[3]))continue;
+   poly([[x,y],[x+2,y],[x+2,y+2],[x,y+2]],'scell',g,{fill:mix(['#151b55','#35d695'],farScore(cx,cy)),'stroke-width':1.6})}
+  for(const [yc,a,b] of FCH){const d=smooth([[a,yc],[(a+b)/2,yc+.2],[b,yc]].map(q=>P(q[0],q[1],1)));el('path',{d,class:'windl',style:`animation-delay:${(-rnd()*1.3).toFixed(2)}s`},g)}}
+{const g=layer('farA');FB.filter(b=>!b[5]).sort((a,b)=>a[2]+a[3]-b[2]-b[3]).forEach(b=>wire(b[0],b[1],b[2],b[3],b[4],g,1));farTree(g,18,-9,34);farTree(g,-2,-7,30);farTree(g,-10,-5.2,28)}
+// 场地：一块地 + 很淡的网格线
+{const g=layer('site');poly([[-3,-3],[11,-3],[11,9],[-3,9]],'',g,{fill:'#0b0e2e','fill-opacity':.92,stroke:'#3a4296','stroke-width':1.2});
+ for(let x=-1;x<=9;x+=2)seg3([x,-3],[x,9],{stroke:'#1a2058','stroke-width':.8},g);for(let y=-1;y<=7;y+=2)seg3([-3,y],[11,y],{stroke:'#1a2058','stroke-width':.8},g)}
+// 整块场地的"合适程度"图（示意的小模型：西边迎风、南北两条风道、东边邻居转角的风、树的影子；不是工具的计算）
+{const g=layer('siteMap');for(let y=-3;y<9;y++)for(let x=-3;x<11;x++){const cx=x+.5,cy=y+.5;if((cx>1&&cx<6&&cy<-1.2)||(cx>9.3&&cy>-2.5&&cy<2))continue;
+  poly([[x,y],[x+1,y],[x+1,y+1],[x,y+1]],'scell',g,{fill:mix(['#151b55','#35d695'],siteScore(cx,cy))})}}
+// 指北
+{const g=layer('north');const [x,y]=[470,655];el('circle',{cx:x,cy:y,r:17,fill:'#0f1440',stroke:'#8a63ff'},g);el('path',{d:`M${x},${y+10} L${x},${y-10} M${x-5},${y-4} L${x},${y-11} L${x+5},${y-4}`,stroke:'#cfd6ff','stroke-width':1.8,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},g);
+ el('text',{x:x+24,y:y+5,class:'t-s'},g,'N')}
+// 周边建筑：线框盒子，有楼层线和几扇亮着的窗
+function wire(x0,y0,x1,y1,z,g,solid){const hid={stroke:'#8a63ff','stroke-width':.8,'stroke-opacity':.32},st={fill:'#8a63ff','fill-opacity':.07,stroke:'#8a63ff','stroke-width':1.2,'stroke-linejoin':'round'},fl={stroke:'#8a63ff','stroke-width':.7,'stroke-opacity':.5};
+  seg3([x0,y0,0],[x0,y0,z],hid,g);seg3([x0,y0,0],[x1,y0,0],hid,g);seg3([x0,y0,0],[x0,y1,0],hid,g);
+  const faces=[[[x0,y1,0],[x1,y1,0],[x1,y1,z],[x0,y1,z]],[[x1,y0,0],[x1,y1,0],[x1,y1,z],[x1,y0,z]],[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]]];
+  if(solid)faces.forEach(f=>poly(f,'',g,{fill:'#0b0e2e',stroke:'#0b0e2e','stroke-width':1}));   // 不透明的底：挡住后面的粉色线
+  faces.forEach(f=>poly(f,'',g,st));
+  for(let k=1;k*1.2<z-.1;k++){seg3([x0,y1,k*1.2],[x1,y1,k*1.2],fl,g);seg3([x1,y0,k*1.2],[x1,y1,k*1.2],fl,g)}
+  const wn={fill:'#ffe9a8','fill-opacity':.7};
+  for(let k=0;k*1.2<z-.1;k++){const z0=k*1.2+.38,z1=z0+.46;
+    for(let x=x0+.25;x<x1-.5;x+=.7)if(rnd()<.2)poly([[x,y1,z0],[x+.4,y1,z0],[x+.4,y1,z1],[x,y1,z1]],'',g,wn);
+    for(let y=y0+.25;y<y1-.5;y+=.7)if(rnd()<.2)poly([[x1,y,z0],[x1,y+.4,z0],[x1,y+.4,z1],[x1,y,z1]],'',g,wn)}}
+// 右边那栋在棚子的前面（x 更大），所以单独一层，等屋顶画完再放上去（见"屋顶"之后）
+const nbE=layer('nbE','rise');
+{const g=layer('nb','rise');wire(1,-3,6,-1.2,3.6,g);wire(9.3,-2.5,11,2,2.4,nbE,1)}
+// 地面（停留区）+ 网格
+const cells=[],marks=[],reach=[];let cellsG;
+{const g=layer('floor');poly([[0,0],[W,0],[W,D],[0,D]],'',g,{fill:'#0f1440',stroke:'#7f9bff','stroke-width':1.4});
+ cellsG=el('g',{id:'cells'},g);
+ for(let j=0;j<D;j++)for(let i=0;i<W;i++){cells.push(poly([[i,j],[i+1,j],[i+1,j+1],[i,j+1]],'cell',cellsG))}}
+// 阳光落在地上的范围（柔的黄色）
+{const g=layer('reach');const gg=el('g',{filter:'url(#soft)'},g);for(let j=0;j<D;j++)for(let i=0;i<W;i++)reach.push(poly([[i,j],[i+1,j],[i+1,j+1],[i,j+1]],'reachc',gg,{opacity:0}))}
+// 前后对照的记号：+ 变好，− 变差
+{const g=layer('marks');for(let j=0;j<D;j++)for(let i=0;i<W;i++){const [x,y]=P(i+.5,j+.5);marks.push(el('text',{x:x.toFixed(1),y:(y+6).toFixed(1),class:'mark'},g,''))}}
+// 最后一级（conditioning）：整块地面发热，一格一格从中间往外亮
+{const g=layer('heatF');for(let j=0;j<D;j++)for(let i=0;i<W;i++){const d=Math.hypot(i+.5-HERE0[0],j+.5-HERE0[1]);
+  poly([[i,j],[i+1,j],[i+1,j+1],[i,j+1]],'hcell',g,{style:`--o:${(.62+.22*rnd()).toFixed(2)};transition-delay:${(.12*d).toFixed(2)}s`,stroke:'#ffb27a','stroke-width':.6})}}
+// 场地上最合适的那一块（第一轮）
+{const g=layer('patch');poly([[0,0],[W,0],[W,D],[0,D]],'pulse',g,{fill:'#35d695','fill-opacity':.1,stroke:'#eef1ff','stroke-width':2.4,'stroke-dasharray':'9 6','stroke-linejoin':'round'})}
+// 风最强的范围
+{const g=layer('hot');poly([[0,0],[3,0],[3,D],[0,D]],'',g,{fill:'none',stroke:'#3df2ff','stroke-width':2.2,'stroke-dasharray':'7 5'});
+ const [x,y]=P(0,D);el('path',{d:`M${x-8},${y+4} L${x-104},${y+116}`,class:'lead'},g);
+ el('text',{x:x-110,y:y+134,'text-anchor':'end',class:'t-m',style:'fill:#3df2ff'},g,'wind is strongest on this edge')}
+// 墙：粉色线框板
+function wall(id,q,cls='rise'){const g=layer(id,cls);poly(q,'wallp',g);
+  const [a,b]=[q[0],q[1]],n=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1]));
+  for(let k=1;k<n;k++){const x=lerp(a[0],b[0],k/n),y=lerp(a[1],b[1],k/n);seg3([x,y,0],[x,y,H],{class:'wallm'},g)}
+  seg3([a[0],a[1],H/2],[b[0],b[1],H/2],{class:'wallm'},g);return g}
+const QW=[[0,0,0],[0,D,0],[0,D,H],[0,0,H]],QN=[[0,0,0],[W,0,0],[W,0,H],[0,0,H]],QE=[[W,0,0],[W,D,0],[W,D,H],[W,0,H]],QS=[[0,D,0],[W,D,0],[W,D,H],[0,D,H]];
+wall('wN',QN);wall('wW',QW);
+// 柱子
+{const g=layer('posts','rise');for(const [x,y] of [[0,0],[W,0],[0,D],[W,D]])seg3([x,y,0],[x,y,H],{stroke:'#ff9fd6','stroke-width':2.2,'stroke-linecap':'round'},g)}
+// 还没定的防护（虚线）
+{const g=layer('maybe');const gg=el('g',{class:'pulse'},g);for(const a of [QN,QW,QE,QS])poly(a,'dash',gg);poly([[-.3,-.3,H],[W+.3,-.3,H],[W+.3,D+.3,H],[-.3,D+.3,H]],'dash',gg);
+ const [x,y]=P(W,0,H);el('path',{d:`M${x+8},${y} L${x+110},${y-30}`,class:'lead'},g);
+ el('text',{x:x+118,y:y-34,class:'t-m',style:'fill:#ff9fd6'},g,'enclosure: nothing decided yet');el('text',{x:x+118,y:y-12,class:'t-s'},g,'roof? walls? where? how much?')}
+{const g=layer('pW');poly(QW,'dash pulse',g)}
+{const g=layer('pN');poly(QN,'dash pulse',g)}
+// 风
+function windLayer(id,list){const g=layer(id,'windG');list.forEach(([p,fade])=>{const d=smooth(p.map(q=>P(q[0],q[1],1)));el('path',{d,class:'windb'},g);
+  el('path',{d,class:'windl',style:`animation-delay:${(-rnd()*1.3).toFixed(2)}s`,...(fade?{stroke:'url(#gWf)'}:{})},g)});return g}
+const OUT=[[[[-3,-1.8],[4,-1.8],[11,-1.8]],0],[[[-3,7.6],[4,7.6],[11,7.6]],0]];
+windLayer('windFree',[...OUT,...[.5,1.7,2.9,4.1,5.3].map(y=>[[[-3,y],[0,y],[4,y+.02],[W,y],[11,y]],1])]);
+const SOUTH=[[[[-3,4.1],[-1.4,4.3],[-.5,5.9],[.6,6.7],[4,6.8],[11,6.6]],0],[[[-3,5.3],[-1.2,5.7],[-.2,7],[2,7.3],[11,7.1]],0]];
+windLayer('windW',[...OUT,...SOUTH,[[[-3,2.9],[-1.6,2.9],[-.5,2.9]],0],
+  [[[-3,.5],[-1.3,.3],[-.5,-.7],[1,-.9],[3.2,-.3],[5,.9],[6.6,1.9],[8.4,2.3],[11,2.4]],0],[[[-3,1.7],[-1.5,1.3],[-.8,-1.1],[1.4,-1.4],[4,-.6],[6,1.1],[7.4,3.3],[9,4],[11,4.1]],0]]);
+windLayer('windWN',[...OUT,...SOUTH,[[[-3,2.9],[-1.6,2.9],[-.5,2.9]],0],
+  [[[-3,.5],[-1.3,.3],[-.5,-.7],[1.5,-.8],[11,-.8]],0],[[[-3,1.7],[-1.5,1.3],[-.8,-1.1],[1.4,-1.3],[11,-1.3]],0]]);
+{const g=layer('windArrow');const a=P(-4.7,3,1),b=P(-3.1,3,1);arrow(g,a[0].toFixed(1),a[1].toFixed(1),+b[0].toFixed(1),+b[1].toFixed(1),{c:'#3df2ff',w:4,hs:17});
+ el('text',{x:a[0]-10,y:a[1]+2,'text-anchor':'end',class:'t-l',style:'fill:#3df2ff'},g,'wind')}
+// 树：紫色的线框树
+{const g=layer('trees','rise');for(const [x,y,r] of [[-2.2,8.2,26],[-2.4,6,21]]){const a=P(x,y,0),b=P(x,y,1.2),c=[b[0],b[1]-r*.75];
+ el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#c79aea','stroke-width':2,'stroke-linecap':'round'},g);
+ el('circle',{cx:c[0],cy:c[1],r,fill:'#9a35ee','fill-opacity':.1,stroke:'#b06cff','stroke-width':.8,'stroke-opacity':.6,'stroke-dasharray':'2 4'},g);
+ for(let k=0;k<11;k++){const t=k/11*Math.PI*2+rnd()*.3,rr=r*(.62+rnd()*.42),ex=c[0]+Math.cos(t)*rr,ey=c[1]+Math.sin(t)*rr*.9;
+   el('line',{x1:b[0],y1:b[1],x2:ex.toFixed(1),y2:ey.toFixed(1),stroke:'#b06cff','stroke-width':1.1,'stroke-linecap':'round'},g);el('circle',{cx:ex.toFixed(1),cy:ey.toFixed(1),r:1.9,fill:'#e0aaff'},g)}}}
+// 太阳：地面上的一条轨迹，光线贴地
+const sunL=layer('sun');
+const sunDir=h=>{const a=h*15*Math.PI/180,k=Math.SQRT1_2;return [k*(Math.cos(a)-Math.sin(a)),k*(Math.cos(a)+Math.sin(a))]}; // 12 点正南，之后往西
+const SUNR=7.4,sunPos=h=>{const [dx,dy]=sunDir(h);return P(W/2+SUNR*dx,D/2+SUNR*dy)};
+{const a=[];for(let h=-1.6;h<=4.61;h+=.4)a.push(sunPos(h));el('path',{d:smooth(a),fill:'none',stroke:'#ffe24a','stroke-width':1.3,'stroke-dasharray':'2 6','stroke-opacity':.7,'stroke-linecap':'round'},sunL);
+ for(let h=0;h<4;h++){const p=sunPos(h);el('circle',{cx:p[0].toFixed(1),cy:p[1].toFixed(1),r:2.4,fill:'#ffe24a','fill-opacity':.7},sunL)}}
+const sunRays=[0,1,2].map(()=>el('line',{class:'sunray'},sunL));
+// 人
+const HERE=HERE0;
+{const g=layer('person');const [px,py]=P(...HERE);const p=el('g',{transform:`translate(${px.toFixed(1)},${py.toFixed(1)})`},g);
+ el('circle',{cx:0,cy:-22,r:62,fill:'url(#gMet)'},p);for(let k=0;k<2;k++)el('circle',{cx:0,cy:-22,r:56,class:'ring',style:`animation-delay:${-k*1.4}s`},p);
+ [-36,-12,12,36].forEach((dx,k)=>{const dy=[4,-3,5,-2][k];el('ellipse',{cx:dx,cy:dy,rx:9,ry:3.5,fill:'#000','fill-opacity':.4},p);
+   const o=el('g',{transform:`translate(${dx},${dy})`},p),f=el('g',{class:'bob',style:`animation-delay:${-k*.55}s`},o);f.innerHTML=fig('dance')})}
+{const g=layer('reader');const [px,py]=P(...HERE);const p=el('g',{transform:`translate(${px.toFixed(1)},${py.toFixed(1)})`},g);
+ el('circle',{cx:0,cy:-22,r:26,fill:'url(#gMet)'},p);el('circle',{cx:0,cy:-22,r:22,class:'ring'},p);
+ el('ellipse',{cx:-2,cy:1,rx:15,ry:5,fill:'#000','fill-opacity':.4},p);const f=el('g',{},p);f.innerHTML=fig('sit')}
+{const g=layer('q');const [x,y]=P(...HERE);el('text',{x:x+62,y:y-44,style:'font-size:60px;fill:#3df2ff'},g,'?')}
+// 前面的墙
+wall('wE',QE);
+// 下一级：围合闭上（朝太阳的两面是玻璃；虚线 = 还只是建议），再下一级：里面加热
+{const g=layer('glass');for(const q of [QE,QS]){poly(q,'glassp',g);const [a,b]=[q[0],q[1]],n=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1]));
+  for(let k=1;k<n;k++){const x=lerp(a[0],b[0],k/n),y=lerp(a[1],b[1],k/n);seg3([x,y,0],[x,y,H],{class:'glassm'},g)}}
+ seg3([1.2,D,2.4],[2.4,D,.9],{stroke:'#eef8ff','stroke-width':1.6,'stroke-opacity':.7,'stroke-linecap':'round'},g);seg3([1.9,D,2.4],[2.7,D,1.4],{stroke:'#eef8ff','stroke-width':1.2,'stroke-opacity':.5,'stroke-linecap':'round'},g)}
+{const g=layer('heat');for(const [hx,hy] of [[1.2,1.2],[3.4,.9],[5.8,1.4],[7.2,2.6],[1.6,3.4],[6.3,4.3],[2.6,5.2],[4.6,5.3],[7.3,5.4]]){const [x,y]=P(hx,hy);
+  el('path',{d:`M${x.toFixed(1)},${(y-8).toFixed(1)} q-5,-7 0,-13 q5,-6 0,-13 q-5,-6 0,-12`,class:'waveh',style:`animation-delay:${(-rnd()*2.2).toFixed(2)}s`},g)}}
+// 屋顶
+{const g=layer('roof','drop');poly([[-.3,-.3,H],[W+.3,-.3,H],[W+.3,D+.3,H],[-.3,D+.3,H]],'roofp',g);for(const y of [2,4])seg3([-.3,y,H],[W+.3,y,H],{class:'wallm',style:'stroke-opacity:.28'},g)}
+scene.appendChild(nbE);   // 邻居（东）盖在屋顶和东墙的上面
+// 屋顶上的机组（橙色线）：一个盒子、风扇格栅、一小段风管
+{const g=layer('rtu','drop');const bx=(x0,y0,x1,y1,z0,z1)=>{poly([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],'eq',g);poly([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],'eq',g);poly([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],'eq',g)};
+ {const [x,y]=P(6.2,2.4,H+.16),[x2,y2]=P(6.2,2.4,H-1.1);arrow(g,x.toFixed(1),(y+4).toFixed(1),+x2.toFixed(1),+y2.toFixed(1),{c:'#ff9a4a',w:2,hs:10,dash:'4 4'})}
+ bx(2.6,1.6,4.6,3.2,H,H+.85);                       // 机组
+ bx(4.6,2.1,6.2,2.7,H,H+.32);                       // 风管（贴着屋顶）
+ for(let k=1;k<5;k++)seg3([2.6+k*.4,3.2,H+.15],[2.6+k*.4,3.2,H+.7],{class:'eql'},g);   // 百叶
+ {const c=[3.6,2.4],a=[];for(let k=0;k<24;k++){const t=k/24*Math.PI*2;a.push([c[0]+.55*Math.cos(t),c[1]+.55*Math.sin(t),H+.85])}poly(a,'',g,{fill:'#ff9a4a','fill-opacity':.16,stroke:'#ff9a4a','stroke-width':1.5});
+  for(let k=0;k<4;k++){const t=k/4*Math.PI;seg3([c[0]+.55*Math.cos(t),c[1]+.55*Math.sin(t),H+.85],[c[0]-.55*Math.cos(t),c[1]-.55*Math.sin(t),H+.85],{class:'eql'},g)}}}
+// 大场地里站在前面的几栋（盖在棚子那一层的上面；它们离得远，挡不到棚子）
+{const g=layer('farB');FB.filter(b=>b[5]).sort((a,b)=>a[2]+a[3]-b[2]-b[3]).forEach(b=>wire(b[0],b[1],b[2],b[3],b[4],g,1));farTree(g,11.5,12,34);farTree(g,12.5,15,30);farTree(g,21,9.5,30)}
+seed=seedKeep;
+// 太阳的圆点
+const sunDisc=el('g',{id:'sunDisc'},sunL);
+el('circle',{cx:0,cy:0,r:22,fill:'url(#gSunH)'},sunDisc);el('circle',{cx:0,cy:0,r:6.5,fill:'#ffe24a'},sunDisc);
+const sunTxt=el('text',{x:18,y:5,class:'t-s',style:'fill:#ffe24a'},sunDisc,'');
+// 四个计算层
+const PLN=[['Sky openness',['#161b4c','#b9a8ff']],['Sun',['#1a1c40','#e6cc4a']],['Wind',['#141a52','#2fc4d6']],['Radiant temperature',['#1c1640','#ff9fd6']]];
+const planes=PLN.map((d,k)=>{const lift=56+k*52;const g=layer('pl'+k,'plane');g.style.setProperty('--lift',lift);
+  const cs=[];for(let j=0;j<D;j++)for(let i=0;i<W;i++)cs.push(poly([[i,j],[i+1,j],[i+1,j+1],[i,j+1]],'',g,{stroke:'#0a0c26','stroke-width':.6,'fill-opacity':.9}));
+  poly([[0,0],[W,0],[W,D],[0,D]],'',g,{fill:'none',stroke:'#cfd6ff','stroke-width':1.2});
+  const [x,y]=P(W,0);el('path',{d:`M${x+6},${y} L${x+70},${y}`,class:'lead'},g);el('text',{x:x+78,y:y+6,class:'t-m'},g,d[0]);
+  return cs});
+// 标注：字写在它说的东西旁边
+function note(id,from,dx,dy,lines,opt={}){const g=layer(id);const [x,y]=P(...from);const tx=x+dx,ty=y+dy,end=opt.anchor?opt.anchor==='end':dx<0;
+ el('path',{d:`M${x.toFixed(1)},${y.toFixed(1)} L${tx+(end?6:-6)},${ty-5}`,class:'lead'},g);
+ lines.forEach((t,i)=>el('text',{x:tx,y:ty+i*23,'text-anchor':end?'end':'start',class:i||!opt.big?'t-m':'t-l',style:opt.c&&!i?`fill:${opt.c}`:(i?'fill:#9aa3e0;font-weight:400;font-size:13.5px':'')},g,t));return g}
+note('lblStay',[0,D],-124,56,['where people stay','a roof on four posts, no walls']);
+note('lblWarm',[6,5.5],220,104,['low sun reaches under the roof','the warmest cells'],{c:'#ffe24a'});
+note('lblOk',[7.5,5.5],150,58,['within range here,','where the low sun reaches'],{c:'#35d695'});
+note('lblSun',[3.5,5.8],-150,100,['the low sun reaches here','most of the afternoon'],{c:'#ffe24a'});
+note('lblCalm',[7.7,2.2],120,90,['wind is lower here','calmer air'],{c:'#3df2ff'});
+note('lblPatch',[0,0],-150,-62,['the ground that suits','4.0 met best'],{big:1,c:'#35d695'});
+note('lblWall',[0,3,H],-76,-44,['one wall'],{big:1,c:'#ff9fd6',anchor:'start'});
+note('lblW2',[4,0,H],190,-50,['second wall'],{big:1,c:'#ff9fd6'});
+note('lblW3',[W,3,1.5],120,128,['third wall','less wind, but it blocks the sun'],{big:1,c:'#ff9fd6'});
+note('lblPass',[W,D,H/2],150,112,['enclosed, passive','hypothesis · to verify with an indoor','comfort model, not yet in the tool'],{big:1,c:'#b79cff'});
+note('lblRtu',[3.6,1.6,H+.85],70,-62,['rooftop unit','mechanical conditioning'],{big:1,c:'#ff9a4a',anchor:'start'});
+note('lblHeat',[W,D,H/2],150,112,['enclosed, conditioned','hypothesis · to verify with an indoor','comfort model, not yet in the tool'],{big:1,c:'#ff9a4a'});
+
+/* ============ 舞台以外的面板（不随场景缩放） ============ */
+const ui=el('g',{id:'ui'});PARENT=ui;
+// 镜头拉远时的标注（不随场景缩放，所以按拉远后的位置算）
+const camT=(x,y,z=0)=>{const [X,Y]=P(x,y,z);return [860+(X-860)*.4+26,430+(Y-430)*.4-15]};
+function fnote(id,from,tx,ty,lines,c,end){const g=layer(id);const [x,y]=camT(...from);
+  el('path',{d:`M${x.toFixed(1)},${y.toFixed(1)} L${tx+(end?8:-8)},${ty-5}`,class:'lead',style:`stroke:${c}`},g);el('circle',{cx:x.toFixed(1),cy:y.toFixed(1),r:5,fill:c},g);el('circle',{cx:x.toFixed(1),cy:y.toFixed(1),r:12,fill:'none',stroke:c,'stroke-width':1.4,class:'pulse'},g);
+  lines.forEach((t,i)=>el('text',{x:tx,y:ty+i*22,'text-anchor':end?'end':'start',class:i?'t-s':(lines.big?'t-l':'t-m'),style:i?'':`fill:${c}`},g,t))}
+fnote('farN1',[-11,6],590,290,['wind channel between the blocks','too windy to stay'],'#3df2ff',1);
+fnote('farN2',[6.5,11],727,570,['long shadow, little sun','north of a taller block'],'#9aa3e0',1);
+fnote('farN3',[13,-.5],1236,540,['calm and sunny','in the lee of a block'],'#ffe24a',0);
+fnote('farN4',[4,3],700,205,Object.assign(['the best ground','sun and calmer air together'],{big:1}),'#35d695',1);
+// 天气带：90 天 × 4 个小时（颜色是随机的示意）
+{const g=layer('wx');const x0=70,y0=290,cw=4.2,ch=9;el('text',{x:x0,y:y0-10,class:'t-k'},g,'Weather · Vancouver winter afternoons');
+ for(let d=0;d<90;d++)for(let h=0;h<4;h++)el('rect',{x:x0+d*cw,y:y0+h*ch,width:cw-.8,height:ch-.8,fill:mix(['#3552d8','#333a78','#d9a86b'],.25+.5*rnd()+.12*h-.1)},g);
+ ['Dec','Jan','Feb'].forEach((m,i)=>el('text',{x:x0+i*30*cw,y:y0+4*ch+16,class:'t-s'},g,m));
+ el('text',{x:x0,y:y0+4*ch+42,class:'t-s'},g,'every day 12:00–16:00 · ≈ 360 hours');el('text',{x:x0,y:y0+4*ch+62,class:'t-s',style:'fill:#6b74b8'},g,'rain: not counted yet')}
+// 活动标签
+function actTag(id,name,lines){const g=layer(id);el('text',{x:70,y:392,class:'t-k'},g,'Activity');el('text',{x:70,y:424,class:'t-l'},g,name);
+ lines.forEach((l,i)=>el('text',{x:70,y:452+i*23,style:'font-size:14px;fill:#cfd6ff'},g,l));
+ const [x,y]=P(...HERE);el('path',{d:`M${78+name.length*12.2},418 L${x-64},${y-24}`,class:'lead'},g)}
+actTag('act','Power yoga',['MET 4.0 · Compendium 2024, 02160','clo 0.78 · assumed','comfort range PET 10–25 °C · assumed']);
+actTag('actR','Seated reading',['MET 1.0 · much lower intensity','clo 1.67 · winter coat','comfort range PET 11–21 °C · borrowed']);
+// PET 的输入 → 输出：三组输入进一个 PET，出一个数。建筑那一组的颜色和右边四层一致
+{const g=el('g',{transform:'translate(64,662) scale(1.2) translate(-64,-690)'},layer('petflow'));const X=64,CX=188,PX=524,PY=640,GR='#9aa3e0',MC='#ff8fa3';
+ const chip=(p,x,y,t,c)=>{const w=t.length*6.9+16;el('rect',{x,y:y-11,width:w,height:22,rx:11,fill:c,'fill-opacity':.14,stroke:c,'stroke-width':1.1},p);el('text',{x:x+8,y:y+4,class:'nh',style:`font-size:11.5px;fill:${c}`},p,t);return x+w};
+ const grp=d=>el('g',{class:'stg',style:`transition-delay:${d}s`},g);
+ const lab=(p,y,a,b)=>{el('text',{x:X,y:y-1,class:'t-k',style:'font-size:10.5px;fill:#cfd6ff'},p,a);el('text',{x:X,y:y+13,style:'font-size:10.5px;fill:#6b74b8'},p,b)};
+ const ln=(p,d,o={})=>el('path',{d,fill:'none',stroke:GR,'stroke-width':1.3,'stroke-linecap':'round','stroke-linejoin':'round',...o},p);
+ const ar=(p,x1,y1,x2,y2,hs=8)=>arrow(p,x1,y1,x2,y2,{c:GR,w:1.3,hs});
+ el('text',{x:X,y:518,class:'t-k',style:'font-size:10.5px'},g,'What goes into PET');
+ el('text',{x:PX-10,y:518,'text-anchor':'end',style:'font-size:10.5px;fill:#6b74b8'},g,'rain: not counted');
+ {const p=grp(.2);lab(p,544,'Weather','given');let x=chip(p,CX,544,'air temperature',GR);x=chip(p,x+6,544,'humidity',GR);ln(p,`M${x+2},544 H440`);ar(p,440,544,PX-13,PY-26)}
+ {const p=grp(.7);lab(p,614,'Architecture','the building');
+  ln(p,`M196,556 V566 H177 V640`,{'stroke-width':1,'stroke-dasharray':'3 3'});ar(p,177,588,CX-1,588,6);ar(p,177,640,CX-1,640,6);
+  const xs=chip(p,CX,588,'sun','#e6cc4a'),xk=chip(p,CX,614,'sky openness','#b9a8ff'),xr=chip(p,322,601,'radiant temperature','#ff9fd6'),xw=chip(p,CX,640,'wind','#2fc4d6');
+  ar(p,xs+2,588,320,596,7);ar(p,xk+2,614,320,606,7);ar(p,xr+2,603,PX-25,PY-16);ar(p,xw+2,640,PX-30,PY)}
+ {const p=grp(1.2);lab(p,674,'Program','the activity');let x=chip(p,CX,674,'met',MC);x=chip(p,x+6,674,'clo',MC);ln(p,`M${x+2},674 H484`);ar(p,484,674,PX-19,PY+23)}
+ {const p=grp(1.7);el('circle',{cx:PX,cy:PY,r:28,fill:'#10143a',stroke:'#eef1ff','stroke-width':1.8},p);el('text',{x:PX,y:PY+5,'text-anchor':'middle',class:'t-m nh'},p,'PET');
+  arrow(p,PX+31,PY,PX+62,PY,{w:2.4,hs:11});el('text',{x:PX+70,y:PY+6,style:'font-size:18px;font-weight:600'},p,'PET °C');
+  el('rect',{x:PX+70,y:PY+18,width:96,height:8,rx:3,fill:'url(#gPet)'},p);el('rect',{x:PX+104,y:PY+14,width:50,height:16,rx:4,fill:'#35d695','fill-opacity':.3,stroke:'#35d695','stroke-width':1.4},p);el('circle',{cx:PX+122,cy:PY+22,r:4.5,fill:'#eef1ff',stroke:'#0a0c26','stroke-width':1.5},p);
+  el('text',{x:PX+70,y:PY+46,style:'font-size:10.5px;fill:#9aa3e0'},p,'vs the activity’s range')}}
+// 阈值：同一个位置、同一个小时，两种活动各自的 PET 落点（示意）和各自能接受的范围
+{const g=layer('thr');const X=70,WD=340,sx=v=>X+v/30*WD;
+ el('text',{x:X,y:246,class:'t-k'},g,'Comfort range · PET');
+ [['Power yoga','MET 4.0',10,25,'assumed: no survey for this activity yet',14,1],['Seated reading','MET 1.0',11,21,'Cambridge & Sheffield surveys',6.5,0]].forEach(([n,m,lo,hi,src,v,ok],i)=>{const y=290+i*122;
+   el('text',{x:X,y,class:'t-l'},g,n);el('text',{x:X+WD,y,'text-anchor':'end',class:'t-s'},g,m);
+   el('rect',{x:X,y:y+14,width:WD,height:10,rx:3,fill:'url(#gPet)'},g);
+   el('rect',{x:sx(lo),y:y+7,width:sx(hi)-sx(lo),height:24,rx:4,fill:'#35d695','fill-opacity':.3,stroke:'#35d695','stroke-width':1.8},g);
+   el('text',{x:(sx(lo)+sx(hi))/2,y:y+50,'text-anchor':'middle',class:'t-m',style:'fill:#35d695'},g,`${lo}–${hi} °C`);
+   el('text',{x:X,y:y+74,class:'t-s',style:'font-style:italic'},g,src);
+   const mk=el('g',{class:'mk',style:`--x:${(sx(v)-X).toFixed(1)}px;transition-delay:${.5+i*.45}s`},g);
+   el('circle',{cx:X,cy:y+19,r:8,fill:ok?'#35d695':'#cfd6ff',stroke:'#0a0c26','stroke-width':2.5},mk);
+   if(!ok)el('text',{x:X,y:y+50,'text-anchor':'middle',class:'t-s',style:'font-weight:600;fill:#cfd6ff'},mk,'too cold')});
+ el('text',{x:X,y:548,class:'t-s',style:'fill:#cfd6ff'},g,'● the PET each activity gets: same spot, same hour');
+ el('text',{x:X,y:570,class:'t-s'},g,'Ranges are borrowed or assumed, not verified for Vancouver.')}
+// 图例
+const legend=layer('legend');
+const lgTitle=el('text',{x:70,y:256,class:'t-k'},legend,'');
+const lgBar=el('rect',{x:70,y:298,width:200,height:12,rx:3,fill:'url(#gPet)'},legend);
+const lgA=el('text',{x:70,y:330,class:'t-s'},legend,''), lgB=el('text',{x:270,y:330,'text-anchor':'end',class:'t-s'},legend,'');
+const lgRange=el('g',{},legend);const lgRP=el('path',{fill:'none',stroke:'#cfd6ff','stroke-width':1.6},lgRange);el('text',{x:280,y:290,class:'t-s',style:'fill:#cfd6ff'},lgRange,'range the activity accepts');
+const lgSw=el('g',{},legend);
+function setSw(list){lgSw.innerHTML='';let x=70;list.forEach(([c,t])=>{el('rect',{x,y:272,width:14,height:14,rx:3,fill:c},lgSw);el('text',{x:x+22,y:284,class:'t-s'},lgSw,t);x+=22+t.length*7.6+20})}
+// 图层切换
+const tabs={};
+{const g=layer('tabs');el('text',{x:70,y:592,class:'t-k'},g,'Diagnose by layer');
+ ['PET','Sky','Sun','Wind','Radiant'].forEach((n,i)=>{const t=el('g',{class:'tab'},g);el('rect',{x:70+i*74,y:604,width:68,height:32,rx:16},t);el('text',{x:104+i*74,y:625,'text-anchor':'middle'},t,n);tabs[n]=t})}
+// 建议卡：五栏。这一拍的主角：大一号、紫色光边、右上角一个 AI 小牌子，一条引线指到它说的西边
+{const g=layer('card');const x=60,y=206,w=500,RH=75,h=58+5*RH;
+ {const c=el('g',{class:'stg',style:'transition-delay:1.5s'},g);const tx=704,ty=372;   // 西边那道虚线墙在缩小后的画面里的位置
+  el('path',{d:`M${x+w},${y+96} H${tx-70} L${tx},${ty}`,fill:'none',stroke:'#b79cff','stroke-width':2,'stroke-dasharray':'5 5','stroke-linejoin':'round'},c);
+  el('circle',{cx:tx,cy:ty,r:6,fill:'#b79cff'},c);el('circle',{cx:tx,cy:ty,r:15,fill:'none',stroke:'#b79cff','stroke-width':1.5,class:'pulse'},c);
+  el('text',{x:tx,y:ty-26,'text-anchor':'middle',class:'t-m',style:'fill:#b79cff'},c,'the west edge')}
+ el('rect',{x,y,width:w,height:h,rx:14,fill:'#0d1136',stroke:'#b79cff','stroke-width':2.2,class:'cardbox'},g);
+ el('text',{x:x+24,y:y+35,class:'nh',style:'font-size:15px;font-weight:600;letter-spacing:.1em;fill:#b79cff;text-transform:uppercase'},g,'Advice · AI + strategy library');
+ el('rect',{x:x+w-70,y:y+14,width:48,height:30,rx:15,fill:'#b79cff'},g);el('text',{x:x+w-46,y:y+35,'text-anchor':'middle',class:'nh',style:'font-size:15px;font-weight:600;fill:#0a0c26'},g,'AI');
+ [['Where & when',['West side of the floor,','all four hours, 12:00–16:00.']],
+  ['Evidence',['PET stays low where wind is high,','even where the sun reaches.']],
+  ['Strategy',['Local protection: one wind screen','on the west edge. Form: left open.']],
+  ['Trade-off',['Less open to the west. Wind may','curl round the ends of the screen.']],
+  ['How to verify',['Re-run wind and PET, same hours.','Compare the ratio before and after.']]].forEach(([k,ls],i)=>{const fy=y+56+i*RH,c=el('g',{class:'stg',style:`transition-delay:${.6+i*.75}s`},g);
+   el('line',{x1:x+24,y1:fy,x2:x+w-24,y2:fy,stroke:'#343c8c'},c);el('circle',{cx:x+32,cy:fy+24,r:4.5,fill:'#b79cff'},c);
+   el('text',{x:x+46,y:fy+29,class:'nh',style:'font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;fill:#eef1ff'},c,k);
+   ls.forEach((s,j)=>el('text',{x:x+182,y:fy+29+j*22,class:'nh',style:'font-size:14px;fill:#cfd6ff'},c,s))})}
+// 策略的先后：先用场地已有的，最后才是更多围合
+const PR=['Use what the site already offers','Place the activity where it fits','Add local passive protection','More enclosure, only if needed'];
+function prio(id,x,y,rows){const g=layer(id),RH=46;el('text',{x,y,class:'t-k'},g,'Strategy order · least building first');
+ arrow(g,x+9,y+22,x+9,y+22+rows.length*RH-4,{c:'#6b74b8',w:2.2,hs:11});
+ rows.forEach(([st,k,sub,name,num],i)=>{const r=el('g',{class:'prow '+st},g),ry=y+18+i*RH;
+   el('rect',{x:x+22,y:ry,width:316,height:40,rx:8},r);el('circle',{cx:x+9,cy:ry+20,r:9.5,fill:st==='now'?'#b79cff':'#10143a',stroke:st==='now'?'#b79cff':'#6b74b8','stroke-width':1.4},r);
+   el('text',{x:x+9,y:ry+24,'text-anchor':'middle',class:'nh',style:`font-size:${num?9.5:11}px;font-weight:600;fill:${st==='now'?'#0a0c26':'#9aa3e0'}`},r,num||k+1);
+   el('text',{x:x+34,y:ry+17,style:'font-size:13.5px;font-weight:500'},r,name||PR[k]);el('text',{x:x+34,y:ry+33,class:'t-s',style:st==='now'||st==='alt'?'fill:#b79cff':''},r,sub)})}
+prio('prioR1',70,392,[['now',0,'sun and calmer air are already here'],['now',1,'on the ground the site reading found'],['alt',2,'next, if this is not enough'],['later',3,'only if still needed']]);
+prio('prioR2',70,392,[['done',0,'sun and calmer air'],['done',1,'placed on the best ground'],['now',2,'one wall on the windward edge'],['later',3,'not needed']]);
+prio('prioB',1212,300,[['done',0,'tried: nothing fits reading'],['done',1,'tried: no spot to move to'],['now',2,'one wind screen, west edge'],['later',3,'only if still needed']]);
+const TRIED=[['done',0,'tried: nothing fits reading'],['done',1,'tried: no spot to move to'],['done',2,'two walls: closer, not enough']];
+prio('prioD1',70,392,[...TRIED,['now',3,'close the fourth side, glass to the sun','enclosed, passive','4a'],['later',3,'only if passive is still not enough','enclosed, conditioned','4b']]);
+prio('prioD2',70,392,[...TRIED,['alt',3,'first: to be verified','enclosed, passive','4a'],['now',3,'only if passive is still not enough','enclosed, conditioned','4b']]);
+// 策略库：kit-of-parts 里的六条，各画成一个小的轴测模型（名称、类别、acts on 照 Spatial_Strategies 的图；不写先例和数字）
+{const g=layer('kit');const CW=476,CH=226,X0=64,Y0=196,GP=20,GQ=12;
+ const KIT=[['A1','Continuous cover','Shelter','rain (outside PET)'],['A3','Wind skin','Shelter','wind speed'],['B1','Sun pocket','Gain','mean radiant temperature (Tmrt)'],
+  ['C1','Buffer against a heated room','Retain','air temperature, wind'],['D1','Operable edge','Adjust','air temperature, wind (switchable)'],['E1','Local heat point','Focus','local mean radiant temperature']];
+ const PK='#ff9fd6',GL='#bfe6ff',OR='#ff9a4a';
+ KIT.forEach(([code,name,cat,acts],k)=>{const cx=X0+(k%3)*(CW+GP),cy=Y0+Math.floor(k/3)*(CH+GQ);
+  const o=el('g',{class:'stg',style:`transition-delay:${(.3+k*.6).toFixed(1)}s`},g),b=el('g',{class:'kc'+(code==='A3'?' sel':'')},o);
+  el('rect',{x:cx,y:cy,width:CW,height:CH,rx:12,fill:'#0d1136','fill-opacity':.72,stroke:'#343c8c','stroke-width':1.1},b);
+  el('rect',{x:cx+14,y:cy+13,width:38,height:24,rx:6,fill:'#b79cff'},b);el('text',{x:cx+33,y:cy+30,'text-anchor':'middle',class:'nh',style:'font-size:13.5px;font-weight:600;fill:#0a0c26'},b,code);
+  el('text',{x:cx+62,y:cy+31,class:'nh',style:'font-size:17px;font-weight:600;fill:#fff'},b,name);
+  const ct=el('text',{x:cx+14,y:cy+56,class:'nh',style:'font-size:11.5px;letter-spacing:.1em;fill:#b79cff'},b,cat.toUpperCase());
+  el('text',{x:cx+14+cat.length*8.6+10,y:cy+56,class:'nh',style:'font-size:12.5px;fill:#9aa3e0'},b,'· acts on '+acts);
+  // 小模型
+  const s=17,ox=cx+CW/2+22,oy=cy+(code==='B1'?122:108),p=(x,y,z=0)=>[ox+(x-y)*C*s,oy+(x+y)*.5*s-z*s],ps=a=>a.map(q=>p(...q).map(v=>v.toFixed(1)).join(',')).join(' ');
+  const pg=(a,at)=>el('polygon',{points:ps(a),...at},b),l3=(a,c,at)=>{const u=p(...a),v=p(...c);return el('line',{x1:u[0].toFixed(1),y1:u[1].toFixed(1),x2:v[0].toFixed(1),y2:v[1].toFixed(1),...at},b)};
+  const path=(a,at)=>el('path',{d:smooth(a.map(q=>p(...q))),fill:'none',...at},b);
+  const post=(x,y,h)=>l3([x,y,0],[x,y,h],{stroke:PK,'stroke-width':1.8,'stroke-linecap':'round'});
+  const dot=(x,y)=>{const [u,v]=p(x,y);el('ellipse',{cx:u,cy:v,rx:5,ry:2,fill:'#000','fill-opacity':.4},b);el('circle',{cx:u,cy:v-5,r:3.6,fill:'#eef1ff'},b)};
+  const lab=(x,y,z,t,c='#9aa3e0',anchor='start',dx=0,dy=0)=>{const [u,v]=p(x,y,z);el('text',{x:(u+dx).toFixed(1),y:(v+dy).toFixed(1),'text-anchor':anchor,style:`font-size:11px;fill:${c}`},b,t)};
+  const wavy=(a,c2)=>{const u=p(...a),v=p(...c2),n=8,dx=(v[0]-u[0])/n,dy=(v[1]-u[1])/n,L=Math.hypot(dx,dy),nx=-dy/L*3,ny=dx/L*3;let d=`M${u[0].toFixed(1)},${u[1].toFixed(1)}`;
+    for(let i=1;i<=n;i++){const sg=i%2?1:-1;d+=` L${(u[0]+dx*i+(i<n?nx*sg:0)).toFixed(1)},${(u[1]+dy*i+(i<n?ny*sg:0)).toFixed(1)}`}el('path',{d,class:'waveh',style:'stroke-width:1.6'},b)};
+  const A=6,B=4,Z=2.6;
+  pg([[-2,-1],[A+1.5,-1],[A+1.5,B+1.6],[-2,B+1.6]],{fill:'#0b0e2e',stroke:'#3a4296','stroke-width':.9});
+  const roof=(x0=0,x1=A)=>pg([[x0,0,Z],[x1,0,Z],[x1,B,Z],[x0,B,Z]],{class:'roofp'});
+  const wallq=(q,cls='wallp')=>pg(q,{class:cls});
+  if(code==='A1'){   // 屋顶往迎风一侧伸出去，斜着落的雨打不到路面
+   pg([[0,0],[A,0],[A,B],[0,B]],{fill:'#151b55',stroke:'#7f9bff','stroke-width':.9});
+   const rain=(x,y)=>l3([x-.95,y,3.1],[x,y,0],{stroke:'#cfd6ff','stroke-width':1.1,'stroke-dasharray':'3 5','stroke-linecap':'round'});
+   for(const y of [.4,2,3.6]){rain(-1.6,y);rain(-.7,y)}
+   post(0,0,Z);post(A,0,Z);post(0,B,Z);dot(2,2.2);dot(3.6,1.6);dot(4.4,2.8);
+   for(const y of [.4,2,3.6])l3([-1.95,y,3.1],[-1.8,y,Z],{stroke:'#cfd6ff','stroke-width':1.1,'stroke-dasharray':'3 5','stroke-linecap':'round'});
+   post(A,B,Z);roof(-1.8,A);l3([0,0,Z],[0,B,Z],{class:'wallm'});
+   for(const y of [.6,2.4])l3([A+.35,y,3.1],[A+1.3,y,0],{stroke:'#cfd6ff','stroke-width':1.1,'stroke-dasharray':'3 5','stroke-linecap':'round'});
+   lab(-1.8,B,Z,'roof extended to windward',PK,'end',-6,10);lab(A,B,0,'dry ground','#9aa3e0','start',-30,19)}
+  if(code==='A3'){   // 迎风面一层轻的皮：风被抬过屋顶，后面安静
+   pg([[0,0],[A,0],[A,B],[0,B]],{fill:'#151b55',stroke:'#7f9bff','stroke-width':.9});
+   for(const y of [1,3])el('path',{d:smooth([[-3.2,y,1.2],[-1.3,y,1.3],[-.3,y,2.7],[1.4,y,3.35],[A+1,y,3.3]].map(q=>p(...q))),class:'windb'},b);
+   post(A,0,Z);dot(2.2,2.2);dot(3.4,1.4);dot(4.2,2.9);
+   wallq([[0,0,0],[0,B,0],[0,B,Z],[0,0,Z]]);for(let y=.25;y<B;y+=.25)l3([0,y,0],[0,y,Z],{stroke:PK,'stroke-width':.9,'stroke-opacity':.75});
+   post(0,0,Z);post(0,B,Z);post(A,B,Z);roof();
+   for(const y of [1,3])el('path',{d:smooth([[-3.2,y,1.2],[-1.3,y,1.3],[-.3,y,2.7],[1.4,y,3.35],[A+1,y,3.3]].map(q=>p(...q))),class:'windl windG',style:`animation-delay:${-y*.3}s`},b);
+   lab(-3.2,3,1.2,'windward','#3df2ff','end',-6,6);lab(0,B,0,'slatted or translucent skin',PK,'end',-8,16);lab(A,B/2,0,'calmer behind','#9aa3e0','start',14,8)}
+  if(code==='B1'){   // 高的体量放北边，南边压低，低角度的冬阳照到人坐的地面
+   wallq([[0,0,0],[A,0,0],[A,0,3.6],[0,0,3.6]]);pg([[0,1.2,0],[A,1.2,0],[A,1.2,3.6],[0,1.2,3.6]],{class:'wallp',style:'fill-opacity:.2'});pg([[A,0,0],[A,1.2,0],[A,1.2,3.6],[A,0,3.6]],{class:'wallp',style:'fill-opacity:.2'});pg([[0,0,3.6],[A,0,3.6],[A,1.2,3.6],[0,1.2,3.6]],{class:'wallp'});
+   pg([[.4,1.2],[A-.4,1.2],[A-.4,3.3],[.4,3.3]],{fill:'#ffe24a','fill-opacity':.3,stroke:'#ffe24a','stroke-width':.8,'stroke-opacity':.7});
+   for(const x of [1.4,3,4.6]){l3([x,7.6,1.75],[x,2.1,0],{class:'sunray'});l3([x,7.6,3.3],[x,1.2,1.4],{class:'sunray'})}
+   dot(1.8,2.3);dot(3.2,2.6);dot(4.5,2.2);
+   pg([[.6,5,0],[2.6,5,0],[2.6,5.8,0],[.6,5.8,0]],{fill:'none',stroke:PK,'stroke-width':.8,'stroke-opacity':.5});pg([[.6,5.8,0],[2.6,5.8,0],[2.6,5.8,.7],[.6,5.8,.7]],{class:'wallp'});pg([[2.6,5,0],[2.6,5.8,0],[2.6,5.8,.7],[2.6,5,.7]],{class:'wallp'});pg([[.6,5,.7],[2.6,5,.7],[2.6,5.8,.7],[.6,5.8,.7]],{class:'wallp'});
+   lab(A,0,3.6,'tall mass to the north',PK,'start',10,4);lab(.6,5.8,0,'south side low',PK,'end',-8,10);lab(A,3.3,0,'sun patch','#ffe24a','start',10,8)}
+  if(code==='C1'){   // 不加热的玻璃缓冲层贴着一间有热的房间
+   const HZ=2.9,BY=2,BZ=2.3,hs={fill:OR,'fill-opacity':.16,stroke:OR,'stroke-width':1.5,'stroke-linejoin':'round'};
+   pg([[0,BY],[A,BY],[A,B+.6],[0,B+.6]],{fill:'#151b55',stroke:'#7f9bff','stroke-width':.9});
+   pg([[0,BY,0],[A,BY,0],[A,BY,HZ],[0,BY,HZ]],hs);pg([[A,0,0],[A,BY,0],[A,BY,HZ],[A,0,HZ]],hs);pg([[0,0,HZ],[A,0,HZ],[A,BY,HZ],[0,BY,HZ]],hs);
+   for(const x of [1.2,3,4.8])wavy([x,BY+.1,1.2],[x,BY+1.5,1.2]);
+   dot(2.1,3.5);dot(3.9,3.7);
+   pg([[A,BY,0],[A,B+.6,0],[A,B+.6,BZ],[A,BY,BZ]],{class:'glassp'});pg([[0,B+.6,0],[A,B+.6,0],[A,B+.6,BZ],[0,B+.6,BZ]],{class:'glassp'});pg([[0,BY,BZ],[A,BY,BZ],[A,B+.6,BZ],[0,B+.6,BZ]],{class:'glassp'});
+   for(const x of [2,4])l3([x,B+.6,0],[x,B+.6,BZ],{class:'glassm'});
+   lab(A,0,HZ,'heated room',OR,'start',8,4);lab(0,B+.6,0,'unheated glazed buffer',GL,'end',-8,14)}
+  if(code==='D1'){   // 可开合的边：玻璃板掀起来变成雨棚
+   pg([[0,0],[A,0],[A,B],[0,B]],{fill:'#151b55',stroke:'#7f9bff','stroke-width':.9});
+   wallq([[0,0,0],[A,0,0],[A,0,Z],[0,0,Z]]);wallq([[0,0,0],[0,B,0],[0,B,Z],[0,0,Z]]);dot(2,2.2);dot(4,1.8);dot(3,5);
+   wallq([[A,0,0],[A,B,0],[A,B,Z],[A,0,Z]]);
+   pg([[0,B,0],[A,B,0],[A,B,Z],[0,B,Z]],{fill:'none',stroke:GL,'stroke-width':1,'stroke-dasharray':'2 5','stroke-opacity':.6});
+   roof();
+   pg([[0,B,Z],[A,B,Z],[A,B+2.2,Z+.75],[0,B+2.2,Z+.75]],{class:'glassp',style:'stroke-dasharray:none;fill-opacity:.16'});for(const x of [2,4])l3([x,B,Z],[x,B+2.2,Z+.75],{class:'glassm'});
+   path([[A,B,0],[A,B+1.7,.55],[A,B+2.45,1.7],[A,B+2.2,Z+.75]],{class:'lead'});
+   lab(0,B+2.2,Z+.75,'glazed panel lifts',GL,'end',-8,2);lab(0,B+2.2,Z+.75,'into a canopy',GL,'end',-8,16);lab(A,B,0,'closed: the edge is shut','#9aa3e0','start',-6,19)}
+  if(code==='E1'){   // 一个局部的热点：近处暖，远处凉，人自己选
+   pg([[0,0],[A,0],[A,B],[0,B]],{fill:'#151b55',stroke:'#7f9bff','stroke-width':.9});
+   wallq([[0,0,0],[A,0,0],[A,0,Z],[0,0,Z]]);wallq([[0,0,0],[0,B,0],[0,B,Z],[0,0,Z]]);
+   [2.1,1.45,.8].forEach((r,i)=>{const a=[];for(let t=0;t<28;t++){const q=t/28*Math.PI*2;a.push([3+r*Math.cos(q),2+r*Math.sin(q),0])}pg(a,{fill:OR,'fill-opacity':.1+.08*i,stroke:OR,'stroke-width':1.1,'stroke-opacity':.45+.2*i})});
+   dot(.9,3.2);dot(1.9,2.6);dot(3.9,2.8);dot(5.3,1);
+   const hb={fill:'#2a1430',stroke:OR,'stroke-width':1.5,'stroke-linejoin':'round'};pg([[2.7,2.3,0],[3.3,2.3,0],[3.3,2.3,.6],[2.7,2.3,.6]],hb);pg([[3.3,1.7,0],[3.3,2.3,0],[3.3,2.3,.6],[3.3,1.7,.6]],hb);pg([[2.7,1.7,.6],[3.3,1.7,.6],[3.3,2.3,.6],[2.7,2.3,.6]],hb);
+   l3([3,2,.6],[3,2,Z+.9],{stroke:OR,'stroke-width':2,'stroke-linecap':'round'});
+   post(A,0,Z);post(0,B,Z);post(A,B,Z);roof();l3([3,2,Z],[3,2,Z+.9],{stroke:OR,'stroke-width':2,'stroke-linecap':'round'});
+   lab(3,2,Z+.9,'flue',OR,'start',8,4);lab(0,B,0,'sit close to the heat',OR,'end',-8,14);lab(A,B,0,'cooler further away','#9aa3e0','start',-20,19)}
+  if(code==='A3'){el('rect',{x:cx-3,y:cy-3,width:CW+6,height:CH+6,rx:14,fill:'none',stroke:'#b79cff','stroke-width':2.4,class:'kitsel cardbox'},g);
+   const t=el('g',{class:'kitsel'},g);el('rect',{x:cx+CW-196,y:cy+12,width:184,height:26,rx:13,fill:'#b79cff'},t);el('text',{x:cx+CW-104,y:cy+30,'text-anchor':'middle',class:'nh',style:'font-size:12px;font-weight:600;fill:#0a0c26'},t,'picked in Round 2');
+   el('text',{x:cx+16,y:cy+CH-14,class:'nh',style:'font-size:12.5px;fill:#b79cff'},t,'evidence: wind is high on the west edge')}})}
+// 右边的竖条：Comfortable space-time ratio = 范围内的格子 × 小时占多少
+const GX=1452,GY=250,GH=335,TARGET=.7;
+const gauge=layer('gauge');
+el('text',{x:GX+13,y:GY-82,'text-anchor':'middle',class:'t-k',style:'fill:#cfd6ff'},gauge,'Comfortable');
+el('text',{x:GX+13,y:GY-65,'text-anchor':'middle',class:'t-k',style:'fill:#cfd6ff'},gauge,'space-time ratio');
+el('text',{x:GX+13,y:GY-45,'text-anchor':'middle',class:'t-s'},gauge,'share of floor-hours');
+el('text',{x:GX+13,y:GY-30,'text-anchor':'middle',class:'t-s'},gauge,'within range');
+const gScope=el('text',{x:GX+13,y:GY-12,'text-anchor':'middle',class:'t-s',style:'fill:#6b74b8'},gauge,'');
+el('rect',{x:GX,y:GY,width:26,height:GH,rx:5,fill:'#0f1440',stroke:'#3a4296'},gauge);
+const gfill=el('rect',{x:GX,y:GY,width:26,height:GH,rx:5,class:'gfill',fill:'#5b6be0'},gauge);
+{const ty=GY+GH*(1-TARGET);el('line',{x1:GX-84,y1:ty,x2:GX+38,y2:ty,stroke:'#eef1ff','stroke-width':2},gauge);
+ el('text',{x:GX-10,y:ty-8,'text-anchor':'end',class:'t-m'},gauge,'target');el('text',{x:GX-10,y:ty+17,'text-anchor':'end',class:'t-s'},gauge,'set by the');el('text',{x:GX-10,y:ty+32,'text-anchor':'end',class:'t-s'},gauge,'designer')}
+const gBefore=el('g',{id:'gBefore',opacity:0},gauge);el('line',{x1:GX-8,y1:GY+GH,x2:GX+34,y2:GY+GH,stroke:'#cfd6ff','stroke-width':1.4,'stroke-dasharray':'3 3'},gBefore);el('text',{x:GX+38,y:GY+GH+4,class:'t-s',style:'fill:#cfd6ff'},gBefore,'before');
+const gGhost=el('g',{opacity:0},gauge),gGhostR=el('rect',{x:GX+2,y:GY+2,width:22,height:10,rx:4,fill:'#b79cff','fill-opacity':.08,stroke:'#b79cff','stroke-width':1.3,'stroke-dasharray':'4 4'},gGhost),gGhostT=el('text',{x:GX+13,y:GY+40,'text-anchor':'middle',class:'t-l',style:'fill:#b79cff'},gGhost,'?');
+el('text',{x:GX+34,y:GY+14,class:'t-s',style:'fill:#b79cff'},gGhost,'advice:');el('text',{x:GX+34,y:GY+30,class:'t-s',style:'fill:#b79cff'},gGhost,'not');el('text',{x:GX+34,y:GY+46,class:'t-s',style:'fill:#b79cff'},gGhost,'verified');
+const hourTxt=el('text',{x:GX+13,y:GY+GH+26,'text-anchor':'middle',class:'t-m'},gauge,'');
+const lamps={};
+[['yes','Enough','#35d695'],['no','Not enough','#ff6b8b'],['maybe','Uncertain','#b79cff']].forEach(([k,n,c],i)=>{const t=el('g',{class:'lamp',style:`--c:${c}`},gauge);
+  el('rect',{x:GX-66,y:GY+GH+42+i*36,width:158,height:30,rx:15},t);el('text',{x:GX+13,y:GY+GH+62+i*36,'text-anchor':'middle'},t,n);lamps[k]=t});
+// 回路的箭头：VERIFY 回到 RECOMMEND / DESIGN（画在底部轨道的正上方）
+const segX=k=>64+119.33+k*246.67;
+{const g=layer('loopA');const y=750,c='#eef1ff';
+ el('path',{d:`M${segX(5)},767 V${y} H${segX(3)} V754 M${segX(4)},${y} V754`,fill:'none',stroke:c,'stroke-width':2.4,'stroke-linejoin':'round','stroke-linecap':'round'},g);
+ for(const k of [3,4]){const x=segX(k);el('polygon',{points:`${x-7.5},752 ${x+7.5},752 ${x},764`,fill:c},g)}
+ const mx=(segX(4)+segX(5))/2;el('rect',{x:mx-50,y:y-9,width:100,height:18,rx:9,fill:'#0a0c26'},g);el('text',{x:mx,y:y+4,'text-anchor':'middle',class:'nh',style:'font-size:11.5px;fill:#eef1ff;letter-spacing:.08em'},g,'LOOP BACK')}
+// 结尾：六步的回路
+const STEPS=[['READ','a','Designer','site, activity, climate',['space, activity,','climate']],['SIMULATE','c','Computation','sun, wind, PET, ratio',['sun, wind, PET,','space-time ratio']],['DIAGNOSE','ci','Computation + AI','strengths, then gaps',['what already works,','what is missing, why']],
+  ['RECOMMEND','i','AI + strategy library','least building first',['strategies to test,','least building first']],['DESIGN','a','Designer','choose, shape the form',['choose, combine,','shape the form']],['VERIFY','ca','Computation + designer','before / after, stop',['before / after,','side effects']]];
+const WHO={a:'#ff9fd6',c:'#3df2ff',i:'#b79cff',ci:'#9fc8ff',ca:'#9fc8ff'};
+{const g=layer('loop');const X0=64,PW=220,BW=196,Y=420,BH=96;
+ STEPS.forEach(([n,t,who,,desc],k)=>{const x=X0+k*PW,c=WHO[t],b=el('g',{class:'stg',style:`transition-delay:${.2+k*.22}s`},g);
+   el('rect',{x,y:Y,width:BW,height:BH,rx:12,fill:'#10143a',stroke:c,'stroke-width':1.6},b);
+   el('text',{x:x+16,y:Y+28,class:'t-k',style:`fill:${c}`},b,'0'+(k+1));el('text',{x:x+16,y:Y+58,class:'t-l',style:'letter-spacing:.06em'},b,n);
+   el('text',{x:x+16,y:Y+80,class:'t-s',style:`fill:${c}`},b,who);
+   desc.forEach((s,j)=>el('text',{x:x+16,y:Y+BH+26+j*18,class:'t-s'},b,s));
+   if(k<5)arrow(b,x+BW+3,Y+BH/2,x+PW-3,Y+BH/2,{w:2.6,hs:12})});
+ const fb=el('g',{class:'stg',style:'transition-delay:1.7s'},g),xv=X0+5*PW+BW/2,xd=X0+4*PW+BW/2,xr=X0+3*PW+BW/2,yT=352;
+ el('path',{d:`M${xv},${Y-4} V${yT} H${xr} V${Y-16} M${xd},${yT} V${Y-16}`,fill:'none',stroke:'#eef1ff','stroke-width':2.6,'stroke-linejoin':'round','stroke-linecap':'round'},fb);
+ for(const x of [xr,xd])el('polygon',{points:`${x-8},${Y-17} ${x+8},${Y-17} ${x},${Y-3}`,fill:'#eef1ff'},fb);
+ el('text',{x:(xr+xv)/2,y:yT-14,'text-anchor':'middle',class:'t-m'},fb,'not enough, or a side effect: loop back');
+ const st=el('g',{class:'stg',style:'transition-delay:2.2s'},g),sx=X0+5*PW+BW;
+ arrow(st,sx+3,Y+BH/2,sx+32,Y+BH/2,{c:'#35d695',w:2.6,hs:12});
+ el('rect',{x:sx+36,y:Y+BH/2-22,width:140,height:44,rx:22,fill:'#35d695'},st);el('text',{x:sx+106,y:Y+BH/2+5,'text-anchor':'middle',class:'nh',style:'font-size:13.5px;font-weight:600;fill:#0a0c26'},st,'Stop at enough');
+ el('text',{x:sx+106,y:Y+BH/2+44,'text-anchor':'middle',class:'t-s'},st,'target met,');el('text',{x:sx+106,y:Y+BH/2+62,'text-anchor':'middle',class:'t-s'},st,'trade-offs accepted');
+ const lg=el('g',{class:'stg',style:'transition-delay:2.6s'},g);[['#ff9fd6','designer'],['#3df2ff','computation'],['#b79cff','AI']].forEach(([c,t],i)=>{el('circle',{cx:X0+8+i*170,cy:630,r:6,fill:c},lg);el('text',{x:X0+22+i*170,y:635,class:'t-m'},lg,t)})}
+
+/* ============ 示意用的小模型（不是工具的计算） ============ */
+// walls：'' 没有墙；'W' 迎风的一面；'WN' 两面；'WNE' 三面
+const windAt=(i,walls)=>walls.length===0?1-.09*i:walls.length===1?Math.min(1-.09*i,.14+.04*i):.1+.02*i;
+function sunAt(i,j,h,walls){const [dx,dy]=sunDir(h),cx=i+.5,cy=j+.5,L=3.2+.5*h;
+  const tx=dx>1e-6?(W-cx)/dx:dx<-1e-6?-cx/dx:1e9, ty=dy>1e-6?(D-cy)/dy:1e9, t=Math.min(tx,ty);
+  if(tx<ty&&dx>0&&walls.includes('E'))return 0;
+  if(tx<ty&&dx<0&&walls.includes('W'))return 0;
+  return clamp((L-t)/1.2)}
+const BASE={dance:12,read:4.5},LOW={dance:10,read:11};window.__BASE=BASE;   // dance = 活跃的身体（现在是 Power yoga）。LOW：各自舒适范围的下限（10 是假设，阅读 11 是借来的）
+const pet=(i,j,c)=>BASE[c.act]+9*sunAt(i,j,c.h,c.walls)-7*windAt(i,c.walls);
+const okCell=(i,j,c)=>pet(i,j,c)>=LOW[c.act];
+const inZ=(i,j,z)=>!z||(i>=z[0]&&j>=z[1]&&i<z[2]&&j<z[3]);
+const hoursOk=(i,j,walls,act)=>{let n=0;for(let h=0;h<4;h++)if(okCell(i,j,{walls,act,h}))n++;return n};
+// Suitable hours：范围内所有"格子 × 小时"里合适的占多少
+function ratio(walls,act,hours=4,zone=null){let n=0,m=0;for(let j=0;j<D;j++)for(let i=0;i<W;i++)if(inZ(i,j,zone)){m++;for(let h=0;h<hours;h++)if(okCell(i,j,{walls,act,h}))n++}return n/(m*4)}
+const PETC=['#3552d8','#333a78','#e8cf52'],OKC='#35d695',NOC='#1b2266',PSPAN=23;   // PET 色条：−3 … 20（示意）
+let showRange=false;
+function paint(mode,cfg={}){const c={walls:'',act:'dance',h:1,...cfg};
+  cellsG.setAttribute('class',mode==='none'?'':'grid');
+  cells.forEach((e,k)=>{const i=k%W,j=Math.floor(k/W);let f='transparent',mk='',mc='';
+    if(mode==='pet')f=mix(PETC,(pet(i,j,c)+3)/PSPAN);
+    if(mode==='eval')f=!inZ(i,j,c.zone)?'#0d1138':okCell(i,j,c)?OKC:NOC;
+    if(mode==='works')f=mix(['#151b55','#35d695'],hoursOk(i,j,c.walls,c.act)/4);
+    if(mode==='wind')f=mix(['#141a52','#2fc4d6'],windAt(i,c.walls));
+    if(mode==='sun')f=mix(['#1a1c40','#e6cc4a'],sunAt(i,j,c.h,c.walls));
+    if(mode==='diff'){const a=hoursOk(i,j,c.from,c.act),b=hoursOk(i,j,c.to,c.act);
+      if(b>a){f='#1f9a70';mk='+';mc='#d6ffec'}else if(b<a){f='#a03460';mk='−';mc='#ffd3e0'}else f=mix(['#1b2266','#1d5a55'],b/4)}
+    e.style.fill=f;marks[k].textContent=mk;marks[k].style.fill=mc});
+  const L={pet:['PET · what the body feels','colder','warmer','url(#gPet)'],wind:['Wind at body height','calm','windy','url(#gWind)'],sun:['Sun on the floor','shade','sun','url(#gSunL)'],
+    works:['Hours within range','none','every hour','url(#gShare)'],eval:['Against the activity range','','',null],diff:['Before / after · hours within range','','',null]}[mode];
+  legend.classList.toggle('on',!!L);
+  if(L){lgTitle.textContent=L[0];lgA.textContent=L[1];lgB.textContent=L[2];lgBar.style.display=L[3]?'':'none';if(L[3])lgBar.setAttribute('fill',L[3]);
+    const rg=mode==='pet'&&showRange;lgRange.style.display=rg?'':'none';if(rg){const x0=70+(LOW[c.act]+3)/PSPAN*200;lgRP.setAttribute('d',`M${x0.toFixed(1)},294 v-8 H274`)}
+    lgSw.style.display=L[3]?'none':'';if(mode==='eval')setSw([[OKC,'within range'],[NOC,'too cold']]);if(mode==='diff')setSw([['#1f9a70','+ better'],['#a03460','− worse'],['#1b2266','no change']])}
+}
+function setSun(h,walls=''){const s=sunPos(h),[dx,dy]=sunDir(h),cx=W/2,cy=D/2;
+  sunDisc.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px)`;sunTxt.textContent=(12+h)+':00 · low winter sun';
+  sunRays.forEach((l,k)=>{const o=(k-1)*1.5,a=P(cx+(SUNR-.8)*dx-o*dy,cy+(SUNR-.8)*dy+o*dx),b=P(cx+2.4*dx-o*dy,cy+2.4*dy+o*dx);
+    l.setAttribute('x1',a[0]);l.setAttribute('y1',a[1]);l.setAttribute('x2',b[0]);l.setAttribute('y2',b[1])});
+  reach.forEach((e,k)=>e.style.opacity=(.3*sunAt(k%W,Math.floor(k/W),h,walls)).toFixed(2))}
+setSun(1);
+planes.forEach((cs,k)=>cs.forEach((c,n)=>{const i=n%W,j=Math.floor(n/W);const open=1-Math.min(i,W-1-i,j,D-1-j)/2.5,s=sunAt(i,j,1,'');
+  c.setAttribute('fill',mix(PLN[k][1],[open,s,windAt(i,''),.65*s+.35*open][k]))}));
+function setGauge(v,state,note='',o={}){gfill.style.transform=`scaleY(${v})`;gfill.style.fill=state==='yes'?'#35d695':state==='no'?'#ff6b8b':state==='maybe'?'#b79cff':'#5b6be0';
+  for(const k in lamps)lamps[k].classList.toggle('on',k===state);hourTxt.textContent=note;gScope.textContent=o.scope||'whole floor';
+  gGhost.setAttribute('opacity',o.ghost?1:0);if(o.ghost){const hh=GH*(1-v)-6;gGhostR.setAttribute('height',hh.toFixed(1));gGhostT.setAttribute('y',(GY+2+hh/2+7).toFixed(1))}
+  gBefore.setAttribute('opacity',o.before==null?0:1);if(o.before!=null)gBefore.style.transform=`translateY(${(-GH*o.before).toFixed(1)}px)`}
+function siteLegend(){legend.classList.add('on');lgTitle.textContent='How well the ground suits 4.0 met';lgA.textContent='less';lgB.textContent='more';lgBar.style.display='';lgBar.setAttribute('fill','url(#gShare)');lgRange.style.display='none';lgSw.style.display='none'}
+function setTab(n){for(const k in tabs)tabs[k].classList.toggle('on',k===n)}
+const pct=v=>Math.round(v*100)+' %';
+
+const RB=ratio('W','dance');
+
+/* ============ 底部轨道 ============ */
+const stepsEl=document.getElementById('steps');
+stepsEl.innerHTML=STEPS.map((s,k)=>`<div class="seg ${s[1]}"><div class="n">${k+1}</div><div><div class="nm">${s[0]}</div><div class="who">${s[2]}</div><div class="df">${s[3]}</div></div></div>`).join('');
+function setSteps(on,cur=[],stop=false){stepsEl.classList.toggle('on',on);stepsEl.classList.toggle('stop',!!stop);stepsEl.lastElementChild.querySelector('.df').textContent=stop?'■ STOP AT ENOUGH':STEPS[5][3];[...stepsEl.children].forEach((s,k)=>s.classList.toggle('cur',cur.includes(k+1)))}
+
+/* ============ 画面 ============ */
+let tok=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const show=list=>document.querySelectorAll('#stage .L').forEach(g=>g.classList.toggle('on',list.includes(g.id.slice(2))));
+const addL=id=>document.getElementById('L-'+id).classList.add('on');
+const remL=id=>document.getElementById('L-'+id).classList.remove('on');
+const FLAGS=['dimsun','shrink','hero','ghost','dimscene','wide'];
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// 每个画面先回到一个干净的状态，再写自己的内容
+function base(list,o={}){show(list);scene.style.transitionDuration='';planes.forEach((_,k)=>document.getElementById('L-pl'+k).classList.remove('down'));document.getElementById('L-kit').classList.remove('pick');FLAGS.forEach(f=>stage.classList.toggle(f,!!o[f]));
+  setSteps(o.rail!==0,o.steps||[],o.stop);setTab(o.tab||'');showRange=!!o.range;setSun(o.h==null?1:o.h,o.walls||'')}
+const SITE=['site','north','nb','nbE','trees','floor'];
+const SHELL=[...SITE,'roof','posts'];
+const DANCE=[...SHELL,'person','act'];
+const READR=[...SHELL,'reader','actR'];
+const R0=ratio('','dance'),Q0=ratio('','read'),Q1=ratio('W','read'),Q2=ratio('WN','read'),Q3=ratio('WNE','read');
+const F=[
+ {b:0,beat:'ARCH 540',h:'Just Enough',s:'A design aid for semi-outdoor space, focused on thermal comfort\nEnvironmental performance as a starting point for form, not a late check.',cap:'',
+  run(){base([...SHELL,'windFree','sun','reach','person'],{rail:0,hero:1});paint('none')}},
+ {b:1,beat:'The tool · checking a space',h:'Different activities need different protection.',cap:'PET matches each activity to the site’s climate and its enclosure, and turns it into hours that suit the activity. The <b>designer</b> reads the site and decides the form. <b>Computation</b> supplies the evidence. <b>AI</b> reads the rules and the results, and advises on program, layout and enclosure.',
+  run(){base([...SITE.filter(k=>k!=='north'),'person','q','maybe']);paint('none')}},
+ {b:2,beat:'1 · READ · input 1 of 3',h:'Input 1 · The base space',cap:'Given by the designer: the ground, the neighbours, the trees, and the place where people stay. Here an open shelter, a roof without walls.',
+  run(){base([...SHELL,'lblStay'],{steps:[1]});paint('none')}},
+ {b:2,beat:'1 · READ · input 2 of 3',h:'Input 2 · The weather',cap:'One fixed test window of winter afternoons, so every option is compared under the same sun and the same wind.',
+  run(){base([...SHELL,'windFree','windArrow','wx','sun','reach'],{steps:[1]});paint('none')}},
+ {b:2,beat:'1 · READ · input 3 of 3',h:'Input 3 · The activity',cap:'Every activity brings its own <b>MET</b> intensity, its clothing, and the range of climate it can stay in.',
+  run(){base(DANCE,{steps:[1]});paint('none')}},
+ {b:3,beat:'2 · SIMULATE',h:'Every square metre, every hour: four layers.',cap:'Sky, sun, wind and radiant temperature, plus the activity, make one number: <b>PET</b>, the temperature this body, doing this activity, actually feels.',ill:1,
+  async run(){const t=tok;base([...DANCE.filter(k=>k!=='north'&&k!=='act'),'petflow'],{steps:[2]});paint('grid');
+   for(let k=0;k<4;k++){await wait(k?650:500);if(t!==tok)return;addL('pl'+k)}
+   await wait(2200);if(t!==tok)return;for(let k=0;k<4;k++)document.getElementById('L-pl'+k).classList.add('down');   // 四层落回地面，合成一张 PET 图
+   await wait(750);if(t!==tok)return;paint('pet');
+   await wait(700);if(t!==tok)return;addL('lblWarm')}},
+ {b:3,beat:'2 · SIMULATE',h:'Change the body, and the same weather feels different.',cap:'<b>MET</b> is the intensity of the activity; <b>clo</b> is what the body wears. Same space, same hour, same enclosure: a colder map for the reader.',ill:1,
+  async run(){const t=tok;base([...DANCE,'sun'],{steps:[2]});paint('pet');
+   await wait(1500);if(t!==tok)return;remL('person');remL('act');addL('reader');addL('actR');paint('pet',{act:'read'});
+   await wait(2300);if(t!==tok)return;remL('reader');remL('actR');addL('person');addL('act');paint('pet')}},
+ {b:3,beat:'2 · SIMULATE',h:'What counts as comfortable? Each activity has its own range.',cap:'Activity enters twice: it shifts the <b>PET</b> that is computed (MET, clo), and it sets the <b>range</b> that PET is checked against.',ill:1,
+  run(){base([...SHELL,'person','sun','thr'],{steps:[2]});paint('pet');legend.classList.remove('on')}},
+ {b:3,beat:'2 · SIMULATE',h:'How much space, for how much time, is within range?',cap:'Hour by hour the sun moves, and the cells that suit the activity move with it. Every cell-hour within range adds to one <b>ratio</b>, read against the designer’s target.',ill:1,
+  async run(){const t=tok;base([...DANCE,'gauge','sun'],{steps:[2],range:1,h:0});paint('pet',{h:0});setGauge(0,'');
+   await wait(1500);const hrs=['12:00','13:00','14:00','15:00'];
+   for(let h=0;h<4;h++){if(t!==tok)return;setSun(h);paint('eval',{h});setGauge(ratio('','dance',h+1),'','hour '+hrs[h]);if(h===0)addL('lblOk');await wait(1100)}
+   if(t===tok)setGauge(R0,'no',pct(R0))}},
+ {b:4,beat:'Round 1 · Power yoga · 3 · DIAGNOSE',h:'First: where on the site does this activity already fit?',cap:'The site is uneven: wind channels, long shadows, a few calm and sunny pockets. Enclosure goes first where the ground is already better: here, <b>low sun</b> and lower <b>wind</b>.',ill:1,
+  async run(){const t=tok;base([...SHELL,'act'],{steps:[3]});paint('none');
+   if(RM){stage.classList.add('ghost');remL('floor');siteLegend();['siteMap','sun','lblSun','windFree','lblCalm','patch','lblPatch'].forEach(addL);return}   // 不要动画：直接给最后的样子
+   scene.style.transitionDuration='1.4s';
+   await wait(700);if(t!==tok)return;stage.classList.add('ghost','wide');remL('floor');remL('north');['farG','farA','farB'].forEach(addL);        // 镜头拉远
+   await wait(1600);if(t!==tok)return;addL('farMap');addL('siteMap');siteLegend();
+   await wait(1200);if(t!==tok)return;addL('farN1');
+   await wait(900);if(t!==tok)return;addL('farN2');
+   await wait(900);if(t!==tok)return;addL('farN3');
+   await wait(1300);if(t!==tok)return;addL('patch');addL('farN4');
+   await wait(1700);if(t!==tok)return;['farN1','farN2','farN3','farN4','farG','farMap','farA','farB'].forEach(remL);stage.classList.remove('wide');addL('north');   // 镜头拉回来
+   await wait(1600);if(t!==tok)return;addL('sun');addL('lblSun');
+   await wait(1100);if(t!==tok)return;addL('windFree');addL('lblCalm');
+   await wait(1100);if(t!==tok)return;addL('lblPatch')}},
+ {b:4,beat:'Round 1 · Power yoga · 4 · RECOMMEND → 5 · DESIGN',h:'Place the activity and its enclosure there.',cap:'The advice starts with the least building. The <b>designer</b> sets the activity and a first shelter on that ground; counted over its floor, it is still under the target.',ill:1,
+  async run(){const t=tok;base([...SITE.filter(k=>k!=='floor'),'siteMap','patch','prioR1','gauge'],{steps:[4]});paint('none');siteLegend();setGauge(0,'');
+   await wait(1300);if(t!==tok)return;setSteps(1,[5]);addL('floor');addL('roof');addL('posts');
+   await wait(1100);if(t!==tok)return;remL('patch');addL('person');
+   await wait(1100);if(t!==tok)return;paint('works');setGauge(R0,'no',pct(R0))}},
+ {b:4,beat:'Round 1 · Power yoga · 4 · RECOMMEND → 6 · VERIFY',h:'Not enough yet: add local passive protection.',cap:'One wall on the windward edge, and the floor is counted again: <b>Enough</b>, so the tool stops. Wall, screen or hedge: the form is the <b>designer’s</b> decision.',ill:1,
+  async run(){const t=tok;base([...SHELL,'person','gauge','prioR2','windFree'],{steps:[4]});paint('works');setGauge(R0,'no',pct(R0));
+   await wait(1300);if(t!==tok)return;addL('pW');
+   await wait(1200);if(t!==tok)return;setSteps(1,[5]);remL('pW');addL('wW');addL('lblWall');remL('windFree');addL('windW');
+   await wait(1600);if(t!==tok)return;setSteps(1,[6],true);remL('windW');addL('sun');paint('works',{walls:'W'});setGauge(RB,'yes',pct(RB),{before:R0})}},
+ {b:5,beat:'Round 2 · Seated reading · 1 · READ → 2 · SIMULATE',h:'Now a quieter activity in the same space.',cap:'Seated reading has a far lower MET intensity and a narrower range. Asked of the whole floor, no cell is within range in any hour.',ill:1,
+  run(){base([...READR,'gauge','sun'],{steps:[2]});paint('eval',{act:'read'});setGauge(Q0,'no',pct(Q0))}},
+ {b:5,beat:'Round 2 · Seated reading · 3 · DIAGNOSE',h:'Nothing to place this time. Where is the gap, and why?',cap:'PET alone cannot name a cause. Switching layers can: the sun does reach the front of the floor, but the <b>wind</b> keeps PET low.',ill:1,
+  async run(){const t=tok;base([...READR,'gauge','tabs'],{steps:[3],tab:'PET'});paint('pet',{act:'read'});setGauge(Q0,'no',pct(Q0));
+   await wait(1500);if(t!==tok)return;setTab('Sun');addL('sun');paint('sun');
+   await wait(1700);if(t!==tok)return;setTab('Wind');remL('sun');paint('wind');addL('windFree');addL('hot')}},
+ {b:5,beat:'Round 2 · Seated reading · 4 · RECOMMEND',h:'AI turns the evidence into advice the designer can test.',cap:'Each advice says where and when, on what evidence, with which strategy, at what cost, and how to check it. The form stays open.',ill:1,
+  run(){base([...SHELL,'reader','windFree','pW','card','prioB'],{steps:[4],shrink:1,dimscene:1});paint('wind');legend.classList.remove('on')}},
+ {b:5,beat:'Round 2 · Seated reading · 5 · DESIGN',h:'The designer gives it a form: one wall.',cap:'The advice names a job: cut the wind on this edge. A wall, a screen, a hedge: what it becomes is the <b>designer’s</b> decision.',ill:1,
+  async run(){const t=tok;base([...READR,'windFree','pW'],{steps:[5]});paint('wind');
+   await wait(1000);if(t!==tok)return;remL('pW');addL('wW');addL('lblWall');
+   await wait(1000);if(t!==tok)return;remL('windFree');addL('windW');paint('wind',{walls:'W'})}},
+ {b:5,beat:'Round 2 · Seated reading · 6 · VERIFY',h:'Run again and compare, cell by cell.',cap:'Before / after: <b>+</b> marks the cells that gained hours within range. Better, but still under the target: <b>Not enough</b>.',ill:1,
+  async run(){const t=tok;base([...READR,'wW','lblWall','gauge','sun','marks'],{steps:[6],walls:'W'});paint('eval',{act:'read'});setGauge(Q0,'no',pct(Q0));
+   await wait(1100);if(t!==tok)return;paint('diff',{from:'',to:'W',act:'read'});setGauge(Q1,'no',pct(Q1),{before:Q0})}},
+ {b:5,beat:'Round 2 · Seated reading · loop',h:'Loop back. Wind curls round the wall’s end: a second wall.',cap:'VERIFY hands back to RECOMMEND and DESIGN. The second wall closes the corner; the ratio rises again, and still stops short.',ill:1,
+  async run(){const t=tok;base([...READR,'wW','gauge','windW','loopA'],{steps:[4],walls:'W'});paint('wind',{walls:'W'});setGauge(Q1,'no',pct(Q1));
+   await wait(1500);if(t!==tok)return;addL('pN');
+   await wait(1300);if(t!==tok)return;setSteps(1,[5]);remL('pN');addL('wN');addL('lblW2');remL('windW');addL('windWN');paint('wind',{walls:'WN'});
+   await wait(1700);if(t!==tok)return;setSteps(1,[6]);remL('windWN');addL('marks');addL('sun');paint('diff',{from:'W',to:'WN',act:'read'});setGauge(Q2,'no',pct(Q2),{before:Q1})}},
+ {b:5,beat:'Round 2 · Seated reading · trade-off',h:'A third wall also blocks the low sun.',cap:'Less wind, but less sun: <b>−</b> marks the cells that lost hours, and the ratio falls back. A <b>trade-off</b> the tool has to show, not hide.',ill:1,
+  async run(){const t=tok;base([...READR,'wW','wN','gauge','sun','loopA','marks'],{steps:[5],h:0,walls:'WN'});paint('eval',{walls:'WN',act:'read',h:0});setGauge(Q2,'no',pct(Q2));
+   await wait(1100);if(t!==tok)return;addL('wE');addL('lblW3');stage.classList.add('dimsun');
+   await wait(1300);if(t!==tok)return;setSteps(1,[6]);paint('diff',{from:'WN',to:'WNE',act:'read'});setGauge(Q3,'no',pct(Q3),{before:Q2})}},
+ {b:6,beat:'When walls are not enough · next level',h:'When walls are not enough, the tool advises the next level.',cap:'First <b>enclosed, passive</b>: close the fourth side, glass toward the sun. A hypothesis: the indoor comfort model that could verify it is not in the tool yet.',ill:1,
+  async run(){const t=tok;base([...SHELL,'reader','wW','wN','gauge','prioD1','loopA'],{steps:[6],walls:'WN'});paint('eval',{walls:'WN',act:'read'});setGauge(Q2,'no',pct(Q2));
+   await wait(1600);if(t!==tok)return;setSteps(1,[4]);addL('glass');addL('lblPass');setGauge(Q2,'no',pct(Q2),{ghost:1})}},
+ {b:6,beat:'4 · RECOMMEND · the strategy library',h:'The advice draws on a library: the kit-of-parts.',cap:'Strategies to test, not solutions. The <b>AI</b> picks from them by what the evidence shows is missing; the form stays with the <b>designer</b>.',
+  async run(){const t=tok;base(['kit'],{steps:[4]});paint('none');
+   await wait(4600);if(t!==tok)return;document.getElementById('L-kit').classList.add('pick')}},
+ {b:6,beat:'When walls are not enough · last level',h:'Passive first. Conditioning only if it is still needed.',cap:'<b>Enclosed, conditioned</b> is the last level, not the place to start: mechanical conditioning for the whole room. Both levels stay advice to test: the gauge only shows what was computed.',ill:1,
+  async run(){const t=tok;base([...SHELL,'reader','wW','wN','glass','gauge','prioD2','loopA'],{steps:[4],walls:'WN'});paint('eval',{walls:'WN',act:'read'});setGauge(Q2,'no',pct(Q2),{ghost:1});
+   await wait(1200);if(t!==tok)return;addL('rtu');addL('lblRtu');
+   await wait(1000);if(t!==tok)return;addL('heatF');
+   await wait(900);if(t!==tok)return;addL('heat');addL('lblHeat')}},
+ {b:7,beat:'Just Enough · the method',h:'Advice is a hypothesis to test. The designer decides.',cap:'Find opportunities first, then solve problems. Stop when the activity has <b>just enough</b>.',big:1,
+  run(){base(['loop'],{rail:0});paint('none')}},
+];
+
+/* ============ 走动 ============ */
+const $=id=>document.getElementById(id);
+const dots=$('dots');
+{let h='',last=-1;F.forEach((f,i)=>{if(f.b!==last){h+=(last>-1?'</span>':'')+'<span class="grp">';last=f.b}h+=`<i data-i="${i}"></i>`});dots.innerHTML=h+'</span>'}
+let cur=-1;
+function go(n){n=clamp(n,0,F.length-1);if(n===cur)return;cur=n;tok++;const f=F[n];
+  const txt=[$('headline'),$('sub'),$('caption')];txt.forEach(e=>e.classList.add('fade'));
+  setTimeout(()=>{$('beat').textContent=f.beat;$('headline').textContent=f.h;$('sub').textContent=f.s||'';$('caption').innerHTML=f.cap;txt.forEach(e=>e.classList.remove('fade'))},220);
+  $('frame').classList.toggle('title',n===0);$('frame').classList.toggle('big',!!f.big);$('illus').classList.toggle('on',!!f.ill);
+  dots.querySelectorAll('i').forEach((d,i)=>{d.classList.toggle('cur',i===n);d.classList.toggle('done',i<n)});
+  setGauge(0,'');
+  f.run();try{history.replaceState(null,'','#'+(n+1))}catch(e){}}
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();go(cur+1)}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();go(cur-1)}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(F.length-1);
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+  else if(/^[1-9]$/.test(e.key)){const k=F.findIndex(f=>f.b===+e.key);if(k>=0)go(k)}});
+$('frame').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();go(cur+((e.clientX-r.left)<r.width*.25?-1:1))});
+window.__go=go;window.__ratio=ratio;window.__F=F;
+go((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>

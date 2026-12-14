@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Just Enough — Prototype 3</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  Just Enough — Prototype 3 · 由 _build_tool.py 生成（外壳来自 ui_mock，演示来自 evolution_v4）· 2026-12-14
+  Demo Mode：结果是事先算好的，页面里不做计算；Full Mode 还没有做（见 ../FULL_MODE_HANDOFF.md）。
+  依据：../TOOL_LOGIC_FRAMEWORK_2026-12-14.md 第一部分。
+-->
+<style>
+:root{--bg:#0a0c26;--ink:#cfd6ff;--dim:#6b74b8;--wind:#3df2ff;--sun:#ffe24a;--bld:#8a63ff;--enc:#ff9fd6;--ai:#b79cff;--ev:#9dffb8;--line:#232a6b;--panel:rgba(16,19,58,.72);
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Microsoft YaHei","PingFang SC",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:12.5px;line-height:1.45;letter-spacing:.02em;overflow:hidden}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;background:rgba(10,12,38,.7);border:1px solid var(--line);padding:5px 12px}
+button:hover:not(:disabled){border-color:var(--wind)}
+button:disabled{cursor:not-allowed;opacity:.45}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid #fff;outline-offset:2px}
+input[type=text],select{background:rgba(10,12,38,.8);border:1px solid var(--line);padding:5px 7px;width:100%}
+h1,h2,h3,p{margin:0}
+#app{height:100%;display:grid;grid-template-rows:44px minmax(0,1fr) 26px}
+
+/* ---------- 顶栏 ---------- */
+#top{display:flex;align-items:center;gap:18px;padding:0 16px;border-bottom:1px solid var(--line)}
+#top .brand{color:#fff;font-weight:700;letter-spacing:.18em;font-size:13px;white-space:nowrap}
+#top .brand small{color:var(--dim);font-weight:400;letter-spacing:.08em;margin-left:8px;font-size:11px}
+#crumbs{display:flex;gap:2px;flex:1;min-width:0;overflow:hidden}
+#crumbs button{border:0;border-bottom:2px solid var(--line);background:none;color:var(--dim);padding:4px 10px;font-size:11px;letter-spacing:.1em;white-space:nowrap}
+#crumbs button.done{color:#aab2e8;border-color:#6f7ad0}
+#crumbs button.cur{color:#fff;border-color:#fff}
+.chip{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;border:1px solid currentColor;padding:1px 7px;white-space:nowrap}
+.chip.off{color:var(--dim);border-style:dashed}
+.chip.demo{color:var(--sun)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;border:1px solid currentColor;margin-right:6px;vertical-align:1px}
+.dot.on{background:currentColor;box-shadow:0 0 8px currentColor}
+.seg{display:inline-flex;border:1px solid var(--line)}
+.seg button{border:0;padding:3px 10px;color:var(--dim);font-size:11.5px}
+.seg button[aria-pressed=true]{color:#0a0c26;background:var(--ink);font-weight:700}
+.seg.pink button[aria-pressed=true]{background:var(--enc)}
+
+/* ---------- 底部常驻说明 ---------- */
+#foot{display:flex;align-items:center;gap:10px;padding:0 16px;border-top:1px solid var(--line);font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden}
+#foot b{color:var(--sun);font-weight:400;letter-spacing:.1em}
+#foot .mk{margin-left:auto;color:#4b5396}
+
+/* ---------- 输入类屏幕（S0 S1 A1 A2 B1 B2）共用 ---------- */
+#main{min-height:0;position:relative}
+.page{height:100%;overflow:auto;padding:26px 40px 22px;display:flex;flex-direction:column;align-items:center}
+.wrap{width:100%;max-width:1320px;margin:auto 0;display:flex;flex-direction:column;gap:18px}
+.eyebrow{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.eyebrow b{color:var(--enc);font-weight:700}
+h1{font-size:24px;font-weight:600;color:#fff;letter-spacing:.03em;margin-top:5px}
+.lead{color:#aab2e8;max-width:860px;margin-top:6px;font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);padding:14px 16px}
+.panel>h3{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--enc);margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.panel>h3 small{color:var(--dim);font-weight:400;letter-spacing:.04em;text-transform:none;font-size:11px}
+.cols{display:grid;gap:16px}
+.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:1.25fr 1fr .9fr}.c12{grid-template-columns:.8fr 1.2fr}
+.navrow{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.navrow .sum{color:var(--dim);font-size:11.5px;flex:1;text-align:right}
+.btn-go{background:var(--enc);color:#0a0c26;border-color:var(--enc);font-weight:700;letter-spacing:.1em;padding:7px 18px}
+.btn-go:hover:not(:disabled){box-shadow:0 0 14px rgba(255,159,214,.6);border-color:#fff}
+.tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;border:1px dashed var(--dim);color:var(--dim);padding:0 5px;white-space:nowrap}
+.tag.y{color:var(--sun);border-color:var(--sun);border-style:solid}
+.tag.g{color:var(--ev);border-color:var(--ev);border-style:solid}
+.tag.p{color:var(--ai);border-color:var(--ai)}
+.tag.c{color:var(--wind);border-color:var(--wind);border-style:solid}
+.kv{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center}
+.kv .k{color:var(--dim)}
+.hint{color:var(--dim);font-size:11.5px}
+.ph{background:repeating-linear-gradient(135deg,rgba(207,214,255,.07) 0 6px,transparent 6px 12px);border:1px dashed var(--line);display:grid;place-items:center;color:var(--dim);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+
+/* S0 */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mode{border:1px solid var(--line);background:var(--panel);padding:18px 18px 16px;text-align:left;display:flex;flex-direction:column;gap:8px;min-height:190px}
+.mode h2{font-size:17px;color:#fff;font-weight:600;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mode ul{margin:0;padding-left:16px;color:#aab2e8}
+.mode.off{opacity:.55;border-style:dashed}
+.mode.off h2{color:var(--dim)}
+.mode.demo{border-color:var(--sun);box-shadow:0 0 0 1px rgba(255,226,74,.15),0 0 22px rgba(255,226,74,.08)}
+.mode .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+/* S1 */
+.entry{border:1px solid var(--line);background:var(--panel);padding:20px;display:flex;flex-direction:column;gap:12px;text-align:left;transition:border-color .25s,box-shadow .25s;min-height:330px}
+.entry:hover{border-color:var(--enc);box-shadow:0 0 24px rgba(255,159,214,.16)}
+.entry .no{font-size:11px;letter-spacing:.22em;color:var(--enc);font-weight:700}
+.entry h2{font-size:21px;color:#fff;font-weight:600}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.chain span{border:1px solid var(--line);padding:3px 8px;color:#fff}
+.chain i{font-style:normal;color:var(--dim)}
+.entry svg{width:100%;height:120px;display:block}
+
+/* 活动输入 */
+.act{display:grid;grid-template-columns:18px 1fr auto;gap:3px 10px;align-items:center;padding:7px 4px;border-top:1px solid rgba(255,255,255,.07);cursor:pointer}
+.act:hover{background:rgba(255,255,255,.03)}
+.act .nm{color:#fff}
+.act .sub{grid-column:2/4;color:var(--dim);font-size:11.5px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.act .sub b{color:var(--sun);font-weight:400}
+.act.need{cursor:default}.act.need .nm{color:var(--dim)}
+.box{width:14px;height:14px;border:1px solid var(--dim);display:grid;place-items:center;font-size:11px;line-height:1;color:#0a0c26}
+.box.on{background:var(--enc);border-color:var(--enc)}
+.form{display:grid;grid-template-columns:76px 1fr;gap:8px 10px;align-items:center}
+.form label{color:var(--dim);font-size:11.5px}
+.petout{border:1px dashed var(--line);padding:6px 8px;color:var(--dim)}
+.win{display:grid;grid-template-columns:18px 1fr;gap:2px 10px;padding:8px 4px;border-top:1px solid rgba(255,255,255,.07)}
+.win .nm{color:#fff}.win .sub{grid-column:2;color:var(--dim);font-size:11.5px}
+.radio{width:14px;height:14px;border-radius:50%;border:1px solid var(--dim);margin-top:2px}
+.radio.on{border-color:var(--enc);background:radial-gradient(var(--enc) 0 40%,transparent 46%)}
+
+/* B1 */
+.rec{display:grid;grid-template-columns:18px 130px 1fr auto;gap:10px;align-items:center;padding:6px 4px;border-top:1px solid rgba(255,255,255,.07);cursor:pointer}
+.rec .grp{color:var(--dim);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase}
+.rec .nm{color:#fff}
+#dlg{position:absolute;inset:0;background:rgba(5,6,26,.78);display:grid;place-items:center;z-index:5}
+#dlg .dbox{width:min(760px,92%);background:#0d1034;border:1px solid var(--enc);box-shadow:0 0 40px rgba(255,159,214,.18);padding:20px 22px}
+#dlg h2{font-size:17px;color:#fff;font-weight:600;margin-bottom:4px}
+.opts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:16px 0 12px}
+.opt{border:1px solid var(--line);padding:14px;text-align:left;display:flex;flex-direction:column;gap:8px;min-height:150px;background:rgba(10,12,38,.7)}
+.opt b{color:#fff;font-size:14px}
+.opt.off{opacity:.5;border-style:dashed;cursor:not-allowed}
+.opt.go{border-color:var(--sun)}
+.opt .tag{align-self:flex-start;margin-top:auto}
+
+/* ---------- 工作区 W ---------- */
+#ws{height:100%;display:grid;grid-template-columns:330px minmax(0,1fr) 330px;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:10px 12px}
+#strip{grid-column:1/4;display:grid;grid-template-columns:150px minmax(0,1fr) 150px;align-items:stretch;gap:12px}
+#strip .rd{align-self:center;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+#strip .rd b{display:block;color:#fff;font-size:13px;letter-spacing:.06em;text-transform:none;font-weight:600}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);background:rgba(10,12,38,.6)}
+.steps button{border:0;border-bottom:2px solid var(--line);background:none;padding:6px 8px 6px;text-align:left;color:var(--dim);position:relative;transition:background .35s,color .35s}
+.steps button .n{font-size:10px;letter-spacing:.14em}
+.steps button .t{display:block;font-size:13px;letter-spacing:.14em;font-weight:700}
+.steps button .w{display:block;font-size:10.5px;letter-spacing:.02em;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps button.done{color:#aab2e8;border-color:#6f7ad0}
+.steps button.cur{color:#0a0c26;border-color:transparent}
+.steps button.cur.s0,.steps button.cur.s4{background:var(--enc)}
+.steps button.cur.s1{background:var(--wind)}
+.steps button.cur.s2{background:linear-gradient(90deg,var(--wind),var(--ai))}
+.steps button.cur.s3{background:var(--ai)}
+.steps button.cur.s5{background:linear-gradient(90deg,var(--wind),var(--enc))}
+.steps button:not(.cur) .w.d{color:var(--enc)}.steps button:not(.cur) .w.c{color:var(--wind)}.steps button:not(.cur) .w.a{color:var(--ai)}.steps button:not(.cur) .w.ca,.steps button:not(.cur) .w.cd{color:#9fc8ff}
+.steps button:not(.done):not(.cur) .w{opacity:.55}
+.steps button:not(:last-child)::after{content:"›";position:absolute;right:-3px;top:50%;transform:translateY(-50%);color:var(--dim);font-size:14px;z-index:1}
+.steps button.cur::after{color:#0a0c26}
+#strip .key{align-self:center;font-size:10.5px;color:var(--dim);line-height:1.6;text-align:right}
+#strip .key i{display:inline-block;width:14px;border-top:2px solid var(--c);box-shadow:0 0 8px var(--c);vertical-align:middle;margin-left:6px}
+
+.col{background:var(--panel);min-height:0;display:flex;flex-direction:column;padding:9px 11px 8px;transition:box-shadow .4s}
+.col>h3{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.col>.sub{font-size:10.5px;color:var(--dim);margin-bottom:7px}
+.col .scroll{overflow:auto;min-height:0;flex:1;padding:6px 4px 4px 0;margin-top:-4px}
+#adv{border-top:2px solid var(--ai)}#adv>h3{color:var(--ai)}
+#evc{border-top:2px solid var(--ev)}#evc>h3{color:var(--ev)}
+.col.focus{box-shadow:0 0 0 1px rgba(255,255,255,.22)}
+.empty{border:1px dashed var(--line);padding:16px 12px;color:var(--dim);text-align:center;font-size:11.5px;margin-top:6px}
+
+.card{border:1px solid rgba(183,156,255,.55);border-left:3px solid var(--ai);background:rgba(10,12,38,.78);padding:8px 9px 8px;margin:0 0 10px 6px;animation:aiglow 2.8s ease-in-out infinite}
+.card.dim{animation:none;opacity:.6;border-color:var(--line);border-left-color:var(--dim)}
+.card.yes{animation:none;border-color:rgba(157,255,184,.5);border-left-color:var(--ev)}
+@keyframes aiglow{0%,100%{box-shadow:0 0 6px rgba(183,156,255,.35)}50%{box-shadow:0 0 16px rgba(183,156,255,.8)}}
+.card .hd{display:flex;gap:7px;align-items:center;margin-bottom:4px}
+.card .id{font-size:10px;font-weight:700;color:#0a0c26;background:var(--ai);padding:0 5px;line-height:15px}
+.card .tier{font-size:10px;color:var(--dim);margin-bottom:3px;letter-spacing:.06em}
+.card .hd .sx{margin-left:auto}
+*{scrollbar-width:thin;scrollbar-color:#2c3482 transparent}
+.sx{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:0 5px;border:1px solid currentColor;white-space:nowrap}
+.sx.unt{color:var(--enc);border-style:dashed}.sx.ok{color:#35d695}.sx.dec{color:var(--sun)}.sx.unc{color:var(--ai);border-style:dashed}
+.card .tt{color:#fff;font-weight:600;font-size:13px;line-height:1.35}
+.card .why{color:#aab2e8;font-size:11px;margin-top:4px}
+.card .why u{text-decoration:none;color:var(--ev);border-bottom:1px dotted var(--ev)}
+.card .do{display:flex;gap:7px;align-items:center;margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.14)}
+.card .do button{font-size:11px;padding:4px 10px;letter-spacing:.06em}
+.card .do .a[aria-pressed=true]{background:#35d695;border-color:#35d695;color:#0a0c26;font-weight:700}
+.card .do .a{background:var(--ai);border-color:var(--ai);color:#0a0c26;font-weight:700}
+.card .do .n[aria-pressed=true]{border-color:var(--ink);color:#fff}
+.card .do span{font-size:10.5px;color:var(--dim);margin-left:auto}
+
+.ev{display:grid;grid-template-columns:auto 1fr 70px;gap:2px 8px;padding:7px 0 7px 7px;border-left:3px solid var(--ev);border-top:1px solid rgba(255,255,255,.07)}
+.ev .id{font-size:10px;color:#0a0c26;background:var(--ev);padding:0 4px;align-self:start;line-height:15px;font-weight:700;white-space:nowrap}
+.ev .tx{color:#fff}
+.ev .ph{grid-row:1/3;grid-column:3;height:46px;font-size:9px}
+.ev .bs{grid-column:1/3;font-size:10.5px;color:var(--dim);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.scoreh{margin:12px 0 6px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--sun);display:flex;justify-content:space-between}
+.scoreh small{color:var(--dim);font-weight:400;letter-spacing:.02em;text-transform:none}
+.sr{display:grid;grid-template-columns:1fr 62px;gap:2px 8px;margin-bottom:8px}
+.sr .nm{color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr .v{text-align:right;color:#fff;font-weight:700}
+.sr .t{grid-column:1/3;height:8px;background:repeating-linear-gradient(135deg,rgba(255,226,74,.22) 0 4px,transparent 4px 8px);border:1px dashed rgba(255,226,74,.35)}
+.sr .m{grid-column:1/3;font-size:10.5px;color:var(--dim);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sr.need .nm,.sr.need .v{color:var(--dim)}.sr.need .t{background:none;border-color:var(--line)}
+
+#view{position:relative;min-height:0;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 60%,#11154a 0,#0a0c26 70%);overflow:hidden}
+#view svg.scene{position:absolute;inset:0;width:100%;height:100%}
+#view .vt{position:absolute;left:12px;top:10px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+#view .vt b{color:#fff;font-weight:600;letter-spacing:.04em;text-transform:none;font-size:12px;display:block;margin-top:2px}
+#view .phl{position:absolute;right:12px;top:10px}
+#now{position:absolute;left:50%;top:44px;transform:translateX(-50%);width:min(640px,86%);text-align:center;font-size:15px;line-height:1.4;color:#fff;text-shadow:0 0 6px #0a0c26,0 0 14px #0a0c26,0 0 3px #0a0c26}
+#now .k{display:block;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:4px}
+#legend{position:absolute;left:12px;bottom:10px;font-size:10.5px;color:var(--dim);line-height:1.7;background:rgba(10,12,38,.6);padding:5px 9px}
+#legend i{display:inline-block;width:16px;border-top:2px solid var(--c);box-shadow:0 0 8px var(--c);vertical-align:middle;margin-right:7px}
+#legend i.dash{border-top-style:dashed}
+#ctl{position:absolute;right:12px;bottom:10px;width:290px;background:rgba(10,12,38,.86);border:1px solid var(--enc);padding:9px 11px;box-shadow:0 0 18px rgba(255,159,214,.14)}
+#ctl h4{margin:0 0 7px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--enc)}
+#ctl .r{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;margin-bottom:7px;font-size:11.5px}
+#ctl .r>span{color:var(--dim)}
+#ctl input[type=range]{width:100%;accent-color:#ff9fd6}
+#ctl .hint{font-size:10.5px}
+#stop{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,62%);background:rgba(10,12,38,.9);border-top:2px solid #fff;border-bottom:2px solid #fff;padding:10px 16px 11px;text-align:center}
+#stop .k{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+#stop .q{color:#fff;font-size:14px;font-weight:600;margin-bottom:8px}
+#stop .q b{color:var(--sun)}
+#stop.met{border-color:var(--sun);box-shadow:0 0 26px rgba(255,226,74,.16)}
+#stop .bt{display:flex;gap:8px;justify-content:center}
+
+#bot{grid-column:1/4;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:22px;align-items:center;background:var(--panel);padding:8px 12px}
+#bot .lb{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-right:8px}
+.rounds{display:flex;align-items:center;gap:6px}
+.rounds button{width:26px;height:26px;border-radius:50%;padding:0;color:var(--dim)}
+.rounds button.done{border-color:#6f7ad0;color:#aab2e8}
+.rounds button.cur{background:#fff;color:#0a0c26;border-color:#fff;font-weight:700}
+.rounds em{font-style:normal;width:18px;border-top:1px solid var(--line)}
+#play{border-color:var(--wind);color:var(--wind);padding:6px 14px;letter-spacing:.08em}
+#play.on{background:var(--wind);color:#0a0c26;font-weight:700}
+.ba{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.ba .ph{width:86px;height:40px;font-size:9px}
+.ba .ph.on{border:1px solid #fff;color:#fff}
+
+svg .g{stroke:#1b2160;stroke-width:1;fill:none}
+svg .site{stroke:#6f7ad0;stroke-width:1.4;fill:rgba(111,122,208,.05)}
+svg .bld{stroke:var(--bld);stroke-width:1.3;fill:rgba(138,99,255,.06);filter:drop-shadow(0 0 4px rgba(138,99,255,.7))}
+svg .tree{stroke:#6fe0a0;stroke-width:1.1;fill:rgba(111,224,160,.07)}
+svg .enc{stroke:var(--enc);stroke-width:1.8;fill:rgba(255,159,214,.07);filter:drop-shadow(0 0 5px rgba(255,159,214,.8))}
+svg .encd{stroke:var(--enc);stroke-width:1.5;fill:none;stroke-dasharray:6 5}
+svg .glass{stroke:var(--wind);stroke-width:1.2;fill:rgba(61,242,255,.07)}
+svg .wind{stroke:var(--wind);stroke-width:1.4;fill:none;stroke-dasharray:14 10;filter:drop-shadow(0 0 4px rgba(61,242,255,.8));animation:flow 2.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-48}}
+svg .sh{stroke:var(--sun);stroke-width:1;stroke-dasharray:3 3;fill:url(#hatch)}
+svg .mk{stroke:var(--ai);stroke-width:1.6;fill:rgba(10,12,38,.85);filter:drop-shadow(0 0 6px rgba(183,156,255,.9))}
+svg text{font-family:var(--mono);font-size:10.5px;fill:var(--dim)}
+svg text.a{fill:var(--ai);font-weight:700;text-anchor:middle}
+svg text.s{fill:var(--sun)}
+
+@media (max-width:1420px){
+  #ws{grid-template-columns:286px minmax(0,1fr) 286px}
+  .page{padding:16px 24px 14px}.wrap{gap:12px}
+  h1{font-size:21px}.entry{min-height:280px}.mode{min-height:160px}
+  #strip{grid-template-columns:118px minmax(0,1fr) 118px}
+  .steps button .t{font-size:12px;letter-spacing:.1em}
+  #ctl{width:262px}
+}
+@media (max-height:840px){.entry svg{height:90px}#now{font-size:13.5px;top:40px}}
+@media (prefers-reduced-motion:reduce){.card,svg .wind{animation:none}}
+
+/* 阶段 2：工作区是真的演示画面 */
+#demo{position:fixed;left:0;right:0;top:44px;bottom:26px;width:100%;height:calc(100% - 70px);border:0;display:none;z-index:5;background:var(--bg)}
+#demo.on{display:block}
+#wsbar{position:fixed;right:0;bottom:0;height:26px;padding:0 12px;box-shadow:-16px 0 12px var(--bg);z-index:6;display:none;gap:6px;align-items:center;background:var(--bg)}
+#wsbar button{font-size:10.5px;padding:1px 9px}
+#wsend .go{background:var(--enc);color:#0a0c26;border-color:var(--enc)}
+#wsbar.on{display:flex}
+#wsend{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:7;display:none;background:rgba(10,12,38,.94);border:1px solid var(--enc);padding:16px 20px;max-width:560px;text-align:center;box-shadow:0 0 22px rgba(255,159,214,.25)}
+#wsend.on{display:block}
+#wsnote{position:fixed;left:16px;bottom:38px;z-index:7;display:none;max-width:430px;background:rgba(10,12,38,.94);border:1px solid var(--line);padding:11px 13px;line-height:1.5;color:var(--ink)}
+#wsnote.on{display:block}
+#wsnote b{color:#fff}
+#wsnote button{margin-top:8px;font-size:10.5px;padding:1px 9px}
+#wsend h3{margin:0 0 6px;font-size:14px;color:#fff;font-weight:600}
+#wsend p{margin:0 0 12px;color:var(--dim)}
+#wsend .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.entry svg{height:150px}
+.entry{min-height:360px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<iframe id="demo" title="demo"></iframe>
+<div id="wsbar"></div>
+<div id="wsend"></div>
+<div id="wsnote"></div>
+<script>
+"use strict";
+/* ============ 状态 ============ */
+var S={lang:"en",screen:"s0",entry:null,step:0,round:1,
+  sel:{sit:true,mkt:true,yoga:true,aero:true},custom:[],tie:{},
+  dlg:true,conf:{},cards:{},met:false,ba:"after",playing:false,
+  orient:50,glass:"closed",roof:"closed",checked:0,form:{name:"",met:"",clo:""}};
+var timer=null;
+function T(en,zh){return S.lang==="zh"?zh:en}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+/* ============ 内容（只有这四个活动的 met 和 PET 范围是真的） ============ */
+var ACT=[{"id": "sit", "en": "Sitting, reading", "zh": "坐着阅读", "met": "1.0", "clo": "1.67", "pet": "11–21", "rk": "lit", "resA": true, "resB": true, "unc": true, "fit": {"R03-R04": [3.2, 2.3], "R05-R06": [3.8, 2.4], "R07-R08": [2.8, 5.0]}}, {"id": "sit_talk", "en": "Sitting, talking", "zh": "坐着聊天", "met": "1.3", "clo": "1.67", "pet": "11–21", "rk": "lit", "resA": false, "resB": true, "unc": false, "fit": {"R03-R04": [5.6, 4.5], "R05-R06": [5.8, 4.6], "R07-R08": [5.0, 9.3]}}, {"id": "stand_talk", "en": "Standing, talking", "zh": "站着聊天", "met": "1.3", "clo": "1.33", "pet": "11–21", "rk": "lit", "resA": false, "resB": true, "unc": false, "fit": {"R03-R04": [7.6, 4.8], "R05-R06": [7.7, 4.8], "R07-R08": [6.9, 11.3]}}, {"id": "stall", "en": "Light standing work (stall)", "zh": "站着做轻活（摊位）", "met": "1.8", "clo": "1.67", "pet": "10–18", "rk": "asm", "resA": false, "resB": true, "unc": false, "fit": {"R03-R04": [19.0, 13.6], "R05-R06": [21.4, 14.4], "R07-R08": [17.8, 20.0]}}, {"id": "walk_slow", "en": "Walking slowly", "zh": "慢走", "met": "2.8", "clo": "1.25", "pet": "10–18", "rk": "lit", "resA": false, "resB": true, "unc": false, "fit": {"R03-R04": [40.4, 65.8], "R05-R06": [44.1, 65.8], "R07-R08": [39.3, 54.4]}}, {"id": "mkt", "en": "Market browsing / standing crafts", "zh": "逛市集 / 站着做手工", "met": "3.3", "clo": "1.14", "pet": "10–28", "rk": "usr", "resA": true, "resB": true, "unc": false, "fit": {"R03-R04": [56.9, 91.8], "R05-R06": [61.8, 92.0], "R07-R08": [55.7, 84.0]}}, {"id": "walk_mod", "en": "Walking, moderate", "zh": "中速走", "met": "3.8", "clo": "1.02", "pet": "10–18", "rk": "asm", "resA": false, "resB": true, "unc": false, "fit": {"R03-R04": [54.4, 79.3], "R05-R06": [54.0, 78.5], "R07-R08": [55.2, 66.0]}}, {"id": "yoga", "en": "Power yoga", "zh": "力量瑜伽", "met": "4.0", "clo": "0.78", "pet": "10–25", "rk": "usr", "resA": true, "resB": true, "unc": false, "fit": {"R03-R04": [59.7, 95.8], "R05-R06": [64.3, 95.8], "R07-R08": [59.2, 87.5]}}, {"id": "aero", "en": "Low-impact aerobics", "zh": "低强度有氧操", "met": "4.8", "clo": "0.78", "pet": "10–25", "rk": "usr", "resA": true, "resB": true, "unc": false, "fit": {"R03-R04": [75.1, 94.1], "R05-R06": [76.1, 94.2], "R07-R08": [72.3, 86.7]}}, {"id": "folk_dance", "en": "Folk dance", "zh": "民间舞", "met": "5.0", "clo": "1.00", "pet": "10–25", "rk": "usr", "resA": false, "resB": true, "unc": false, "fit": {"R03-R04": [83.6, 86.1], "R05-R06": [80.4, 85.8], "R07-R08": [81.5, 82.2]}}, {"id": "badminton", "en": "Badminton (social)", "zh": "羽毛球（休闲）", "met": "5.5", "clo": "0.64", "pet": "10–18", "rk": "asm", "resA": false, "resB": true, "unc": false, "fit": {"R03-R04": [49.9, 6.4], "R05-R06": [42.2, 6.7], "R07-R08": [51.0, 19.8]}}, {"id": "basketball", "en": "Basketball (game)", "zh": "篮球（比赛）", "met": "8.0", "clo": "0.44", "pet": "10–35", "rk": "usr", "resA": false, "resB": true, "unc": false, "fit": {"R03-R04": [91.7, 84.8], "R05-R06": [86.0, 84.6], "R07-R08": [90.2, 82.1]}}];
+var RK={lit:["range: literature","范围：文献"],usr:["range: set by the designer","范围：设计师估算"],asm:["range: assumed","范围：假定"]};
+var STEPS=[
+ {k:"READ",    zh:"读取",w:"d", who:["designer gives · tool reads","设计师给出 · 工具读取"],
+  say:["The tool reads the site, the geometry and the activities the designer chose.","工具读取场地、几何和设计师选的活动。"]},
+ {k:"SIMULATE",zh:"模拟",w:"c", who:["computation","计算"],
+  say:["Wind, sun and PET are worked out for every position, hour by hour.","逐小时算出每个位置的风、日照和 PET。"]},
+ {k:"DIAGNOSE",zh:"诊断",w:"ca",who:["computation + AI","计算 + AI"],
+  say:["Where does each activity already fit, and where is protection missing or too much?","每个活动在哪里已经合适，哪里保护不够，哪里保护过多？"]},
+ {k:"RECOMMEND",zh:"建议",w:"a",who:["AI","AI"],
+  say:["AI reads the evidence and proposes changes. Each one is a hypothesis to test.","AI 读证据、提出修改建议。每一条都是有待验证的假设。"]},
+ {k:"DESIGN",  zh:"设计",w:"d", who:["designer","设计师"],
+  say:["The designer decides what to adopt and turns it into form.","设计师决定采纳哪些建议，并把它变成形式。"]},
+ {k:"VERIFY",  zh:"验证",w:"cd",who:["computation + designer","计算 + 设计师"],
+  say:["Suitable hours are counted again, before and after. Did it work? Is it enough?","重新数一遍调整前后合适的小时。有没有用？够不够？"]}];
+var CARDS={
+ A:[{id:"A-01",st:"ok", tier:["start with the site","先用场地"],ev:"E-03",
+     tt:["Place each activity where the site already suits it","把每个活动放在场地本来就合适的位置"]},
+    {id:"A-02",st:"dec",tier:["move the activity","调整活动位置"],ev:"E-01",
+     tt:["Move one activity to a calmer or sunnier position","把一个活动挪到风小一些或晒得到的位置"]},
+    {id:"A-03",st:"unt",tier:["local passive protection","局部被动防护"],ev:"E-01",
+     tt:["Add a local wind screen on the windward side","在迎风一侧加一段局部挡风"]},
+    {id:"A-04",st:"unc",tier:["enclosure","空间围合"],ev:"E-03",
+     tt:["Enclose the sitting area further","给坐着阅读的区域再加围合"]}],
+ B:[{id:"B-01",st:"unt",tier:["orientation · from the sun","朝向 · 从太阳出发"],ev:"E-02",
+     tt:["Turn the pavilion toward the winter sun","把展亭转向冬天的太阳"]},
+    {id:"B-02",st:"ok", tier:["openings · wind","开口 · 风"],ev:"E-04",
+     tt:["Close the openable glass on the windward side","关上迎风一侧的可开玻璃"]},
+    {id:"B-03",st:"dec",tier:["movable roof","可动屋顶"],ev:"E-02",
+     tt:["Open the roof when the sun helps, close it when it does not","太阳有帮助时打开屋顶，没有帮助时关上"]},
+    {id:"B-04",st:"unc",tier:["degree of enclosure","围合程度"],ev:"E-03",
+     tt:["Give the sitting space more enclosure than the others","给坐着阅读的空间比别的空间更多的围合"]}]};
+var ST={unt:["hypothesis · untested","假设 · 未验证"],ok:["tested","已验证"],dec:["designer decides","设计师决定"],unc:["uncertain","不确定"]};
+var EV=[
+ {id:"E-01",from:1,tx:["Site wind, by wind direction","场地的风，按风向"]},
+ {id:"E-02",from:1,tx:["Sun and shade on the site","场地上的日照和阴影"]},
+ {id:"E-03",from:1,tx:["Suitable hours map, per activity (PET)","每个活动合适的小时分布图（PET）"]},
+ {id:"E-04",from:1,est:true,tx:["Wind near walls","墙附近的风"]},
+ {id:"E-05",from:5,tx:["Suitable hours before / after, this round","这一轮调整前后合适的小时"]}];
+var REC=[{"id": "z0", "g": ["Space", "空间"], "n": ["R07–R08 · outdoor, roof only", "R07–R08 · 完全室外，只有屋顶"], "s": "ok"}, {"id": "z1", "g": ["Space", "空间"], "n": ["R05–R06 · openable outer wall", "R05–R06 · 外墙可开"], "s": "ok"}, {"id": "z2", "g": ["Space", "空间"], "n": ["R03–R04 · as it is", "R03–R04 · 保持现状"], "s": "ok"}, {"id": "z3", "g": ["Space", "空间"], "n": ["R02 · conditioned room (reading, low intensity)", "R02 · conditioned（有空调供暖）的房间，留给阅读这类低强度活动"], "s": "q"}, {"id": "z4", "g": ["Space", "空间"], "n": ["R01 · tempered room, not conditioned", "R01 · tempered（缓冲）空间，没有空调供暖"], "s": "ok"}, {"id": "z5", "g": ["Space", "空间"], "n": ["Courtyard · open to R07–R08", "院子 · 和 R07–R08 连通"], "s": "ok"}, {"id": "wl", "g": ["Walls", "墙"], "n": ["Brick walls · 8", "砖墙 · 8 面"], "s": "ok"}, {"id": "fc", "g": ["Walls", "墙"], "n": ["Facades · 8 glass · 1 timber and glass · 2 left open", "立面 · 玻璃 8 面 · 木板加玻璃 1 面 · 敞开不设墙 2 处"], "s": "ok"}, {"id": "rf", "g": ["Roofs", "屋顶"], "n": ["Roof panels · 8 · movable: R06, R07, R08", "屋顶片 · 8 片 · 可动的：R06、R07、R08"], "s": "ok"}, {"id": "op", "g": ["Openings", "开口"], "n": ["Openable outer glass · B05, B06", "可开的外墙玻璃 · B05、B06"], "s": "ok"}];
+var SPACES=[{"id": "R03-R04", "n": ["R03–R04 · as it is", "R03–R04 · 保持现状"]}, {"id": "R05-R06", "n": ["R05–R06 · openable outer wall", "R05–R06 · 外墙可开"]}, {"id": "R07-R08", "n": ["R07–R08 · outdoor, roof only", "R07–R08 · 完全室外，只有屋顶"]}];
+
+/* ============ 动作 ============ */
+function flow(){var f=["s0","s1"];if(S.entry==="A")f.push("a1","a2");if(S.entry==="B")f.push("b1","b2");if(S.entry)f.push("w");return f}
+function go(s){stopPlay();if(S.screen==="w"&&s!=="w")DEMO.paused=true;S.screen=s;if(s==="s0"||s==="s1"){}render()}
+function act(name,a,b){
+  if(name==="lang"){S.lang=a;document.documentElement.lang=a==="zh"?"zh-Hans":"en"}
+  else if(name==="entry"){if(S.entry!==a){S.cards={};S.step=0;S.round=1;S.met=false}S.entry=a;S.dlg=true;S.screen=a==="A"?"a1":"b1"}
+  else if(name==="check"){S.checked++}
+  else if(name==="sel"){S.sel[a]=!S.sel[a]}
+  else if(name==="add"){var n=S.form.name.trim();if(!n)n=T("Custom activity","自定义活动");var id="c"+(S.custom.length+1);S.custom.push({id:id,name:n,met:S.form.met.trim(),clo:S.form.clo.trim()});S.sel[id]=true;S.form={name:"",met:"",clo:""}}
+  else if(name==="dlg"){S.dlg=a}
+  else if(name==="conf"){S.conf[a]=!S.conf[a]}
+  else if(name==="confall"){REC.forEach(function(r){S.conf[r.id]=true})}
+  else if(name==="step"){stopPlay();S.step=a;if(a!==5)S.met=false}
+  else if(name==="round"){stopPlay();S.round=a;S.step=0;S.met=false}
+  else if(name==="next"){S.round=Math.min(3,S.round+1);S.step=0;S.met=false}
+  else if(name==="met"){S.met=a}
+  else if(name==="adopt"){S.cards[a]=S.cards[a]===b?undefined:b}
+  else if(name==="ba"){S.ba=a}
+  else if(name==="glass"){S.glass=a}
+  else if(name==="roof"){S.roof=a}
+  else if(name==="play"){if(S.playing){stopPlay()}else{S.playing=true;if(S.step>=5){S.step=0;S.met=false}timer=setInterval(function(){if(S.step>=5){stopPlay();render();return}S.step++;render()},1900)}}
+  render();
+}
+function stopPlay(){S.playing=false;if(timer){clearInterval(timer);timer=null}}
+function keep(k,el){S.form[k]=el.value}
+function tie(id,el){S.tie[id]=el.value}
+function orient(el){S.orient=+el.value;var g=document.getElementById("scene");if(g)g.innerHTML=scene()}
+
+/* ============ 小部件 ============ */
+function seg(name,cur,opts,cls){return '<span class="seg '+(cls||"")+'">'+opts.map(function(o){return '<button aria-pressed="'+(cur===o[0])+'" onclick="act(\''+name+'\',\''+o[0]+'\')">'+o[1]+'</button>'}).join("")+'</span>'}
+function needFull(){return '<span class="tag">'+T("needs Full Mode","需要完整功能模式")+'</span>'}
+function head(no,en,zh,leadEn,leadZh){return '<div><div class="eyebrow">'+no+'</div><h1>'+T(en,zh)+'</h1><p class="lead">'+T(leadEn,leadZh)+'</p></div>'}
+function stripMini(){return '<div class="chain">'+STEPS.map(function(s,i){return '<span style="color:'+["var(--enc)","var(--wind)","#9fc8ff","var(--ai)","var(--enc)","#9fc8ff"][i]+'">'+T(s.k,s.zh+" "+s.k)+'</span>'}).join("<i>›</i>")+'<i>↺</i></div>'}
+
+/* ============ 顶栏和底栏 ============ */
+var NAMES={s0:["00 Start","00 开始"],s1:["01 Entry","01 入口"],a1:["A1 Site","A1 场地"],a2:["A2 Program","A2 活动"],b1:["B1 Form","B1 形式"],b2:["B2 Program","B2 活动"],w:["Workspace","工作区"]};
+function topbar(){
+  var f=flow(),ci=f.indexOf(S.screen);
+  var cr=f.map(function(s,i){return '<button class="'+(i===ci?"cur":i<ci?"done":"")+'" onclick="go(\''+s+'\')"'+(i===ci?' aria-current="step"':"")+'>'+T(NAMES[s][0],NAMES[s][1])+'</button>'}).join("");
+  var mode=S.screen==="s0"?'<span class="chip off">'+T("mode not chosen","还没选模式")+'</span>':'<span class="chip demo">'+T("Demo Mode","演示模式")+'</span>';
+  return '<header id="top"><div class="brand">JUST ENOUGH<small>Prototype 3</small></div><nav id="crumbs" aria-label="flow">'+cr+'</nav>'+
+    (S.entry&&S.screen!=="s0"&&S.screen!=="s1"?'<span class="chip" style="color:var(--enc)">'+(S.entry==="A"?T("Entry A · Site-based","入口 A · 从场地出发"):T("Entry B · Form-based","入口 B · 从已有形式出发"))+'</span>':"")+
+    mode+'<span style="color:var(--dim);white-space:nowrap"><i class="dot"></i>'+T("CFD not connected","CFD 未连接")+'</span>'+
+    '<span class="seg" role="group" aria-label="language"><button aria-pressed="'+(S.lang==="en")+'" onclick="act(\'lang\',\'en\')">EN</button><button aria-pressed="'+(S.lang==="zh")+'" onclick="act(\'lang\',\'zh\')">中文</button></span></header>';
+}
+function foot(){
+  var t=S.screen==="s0"?T("Choose a mode to begin.","先选一个模式。"):
+    '<b>'+T("DEMO MODE","演示模式")+'</b>'+T("results are pre-computed, not live simulation · wind near walls is a 2D estimate (direction and upper bound only) · advice was generated beforehand, not live",
+      "结果是预先算好的，不是实时模拟 · 墙附近的风是二维估算（只能读方向和上限）· 建议是事先生成的，不是实时的");
+  return '<footer id="foot">'+t+'<span class="mk">'+T("Prototype 3","Prototype 3")+'</span></footer>';
+}
+
+
+/* ============ 阶段 2：工作区 = 演示画面 ============ */
+var DEMO={key:"",el:null};
+function demoWin(){try{return DEMO.el&&DEMO.el.contentWindow&&DEMO.el.contentWindow.__evo?DEMO.el.contentWindow:null}catch(e){return null}}
+function demoSync(){
+  var f=document.getElementById("demo"),bar=document.getElementById("wsbar"),end=document.getElementById("wsend");
+  DEMO.el=f;
+  if(S.screen!=="w"||!S.entry){f.className="";bar.className="";end.className="";document.getElementById("wsnote").className="";DEMO.noteKey="";if(DEMO.key){var w0=demoWin();if(w0)w0.__evo.auto(false)}return}
+  var key=S.entry+"|"+S.lang;
+  if(key!==DEMO.key){
+    var start="",w=demoWin();
+    if(w&&DEMO.key.charAt(0)===S.entry){start="&start="+w.__evo.story.c+","+w.__evo.story.b}   /* 只换语言：从同一句接着播 */
+    DEMO.key=key;f.src="demo_"+S.lang+".html?line="+S.entry+"&mode="+(S.auto?"auto":"manual")+start;
+  }else{var w1=demoWin();if(w1&&!w1.__evo.ended&&DEMO.paused&&S.auto){w1.__evo.auto(true)}}
+  DEMO.paused=false;f.className="on";bar.className="on";demoNote();
+  bar.innerHTML='<span class="seg"><button aria-pressed="'+!S.auto+'" onclick="demoMode(false)">'+T("operate it yourself","自己操作")+'</button><button aria-pressed="'+!!S.auto+'" onclick="demoMode(true)">'+T("auto demo","自动演示")+'</button></span>'+'<button onclick="demoAgain()">'+T("restart this demo","从头再看")+'</button>'+
+    '<button onclick="go(\'s1\')">'+T("change entry","换一个入口")+'</button>';
+  end.innerHTML='<h3>'+T("Entry A demo ends here","入口 A 的演示到这里")+'</h3><p>'+T("From here the designer takes over. Entry B starts from a building that already has a form.","从这里开始由设计师接手。入口 B 从一座已经有形式的建筑出发。")+'</p>'+
+    '<div class="row"><button class="go" onclick="act(\'entry\',\'B\')">'+T("Go to Entry B →","去入口 B →")+'</button><button onclick="demoAgain()">'+T("watch again","再看一遍")+'</button><button onclick="go(\'s1\')">'+T("back to entries","回到入口选择")+'</button></div>';
+}
+function demoNote(){var n=document.getElementById("wsnote"),B=S.entry==="B",k=S.entry+"|"+S.lang+"|"+JSON.stringify(S.sel)+S.custom.length;
+  if(S.screen!=="w"){n.className="";return}if(DEMO.noteKey===k)return;DEMO.noteKey=k;
+  var used=B?["yoga","aero","mkt","sit"]:["sit","mkt","yoga","aero"],nm=function(a){return a.en?T(a.en,a.zh):esc(a.name)};
+  var inDemo=ACT.filter(function(a){return used.indexOf(a.id)>=0}),sel=ACT.filter(function(a){return S.sel[a.id]});
+  var off=inDemo.filter(function(a){return !S.sel[a.id]}),extra=sel.filter(function(a){return used.indexOf(a.id)<0}).concat(S.custom.filter(function(c){return S.sel[c.id]}));
+  n.innerHTML='<b>'+T("Demo Mode · what this demo shows","演示模式 · 这次演示的内容")+'</b><br>'+inDemo.map(nm).join(" · ")+
+    (off.length?'<br>'+T("You left out: ","你没有选的：")+off.map(nm).join(" · ")+T(". They still appear: the demo is a fixed, pre-computed case.","。它们仍然会出现：演示是一个固定的、算好的案例。"):"")+
+    (extra.length?'<br>'+T("You also chose: ","你另外选的：")+extra.map(nm).join(" · ")+(B&&extra.every(function(a){return a.resB})?T(". Their hours are computed and show in the pavilion table at the last step, but the AI advice in this demo did not read them.","。它们的小时数算过，在最后一步的展亭表格里能看到；但这次演示里 AI 的建议没有读它们。"):T(". They are not in this demo. Bringing them in needs Full Mode.","。这次演示里没有它们；把它们放进来需要完整功能模式。")):"")+
+    '<br><button onclick="document.getElementById(\'wsnote\').className=\'\'">'+T("got it","知道了")+'</button>';n.className="on"}
+function demoMode(a){S.auto=a;var w=demoWin();if(w)w.__evo.auto(a);render()}
+function demoAgain(){var w=demoWin();if(w){w.__evo.go(w.__evo.LINE[0],0);w.__evo.auto(!!S.auto)}document.getElementById("wsend").className=""}
+setInterval(function(){var w=demoWin(),end=document.getElementById("wsend");if(!end)return;
+  if(S.screen==="w"&&w&&w.__evo.ended&&S.entry==="A")end.className="on";else end.className=""},400);
+
+/* ============ S0 ============ */
+function s0(){
+  return '<div class="page"><div class="wrap" style="max-width:980px">'+
+  head(T("00 · Initialisation","00 · 初始化"),"Just Enough","Just Enough",
+   "A design aid that reads site, space and activity, and asks how little building is needed for a place to be comfortable. Wind simulation runs in a CFD program on your own computer, so the tool first checks that connection.",
+   "一个设计辅助工具：读取场地、空间和活动，看看最少需要多少建筑，这个地方就能舒适。风的模拟在你自己电脑上的 CFD 软件里跑，所以工具先检查这个连接。")+
+  '<div class="panel"><h3>'+T("Connection check","连接检查")+'<small>'+(S.checked?T("checked again · no change","已重新检查 · 没有变化"):"")+'</small></h3><div class="kv">'+
+    '<span class="k">'+T("Local CFD program","本地 CFD 软件")+'</span><span style="color:#fff"><i class="dot" style="color:var(--enc)"></i>'+T("CFD not connected","CFD 未连接")+'</span><button onclick="act(\'check\')">'+T("check again","重新检查")+'</button>'+
+    '<span class="k">'+T("Pre-computed demo results","预先算好的演示结果")+'</span><span style="color:#fff"><i class="dot on" style="color:var(--ev)"></i>'+T("included with the tool","工具自带")+'</span><span></span>'+
+  '</div><p class="hint" style="margin-top:10px">'+T("Full Mode is not built yet. What it needs and where to start: ","完整功能模式还没有做。它需要什么、从哪里开始：")+'<a href="../FULL_MODE_HANDOFF.md" target="_blank" style="color:inherit;text-decoration:underline">FULL_MODE_HANDOFF.md</a>'+'</p></div>'+
+  '<div class="modes">'+
+   '<div class="mode off" aria-disabled="true"><h2>'+T("Full Mode","完整功能模式")+'<span class="tag">'+T("not available yet","暂时不能用")+'</span></h2>'+
+    '<ul><li>'+T("import your own site or building model","导入自己的场地或建筑模型")+'</li><li>'+T("live wind simulation through local CFD","通过本地 CFD 实时模拟风")+'</li><li>'+T("several rounds of advice and checking","多轮建议和验证")+'</li></ul>'+
+    '<div class="foot"><span class="hint">'+T("Needs a CFD connection.","需要接入 CFD。")+'</span><button disabled>'+T("Enter","进入")+'</button></div></div>'+
+   '<div class="mode demo"><h2>'+T("Demo Mode","演示模式")+'<span class="tag y">'+T("ready","可以进入")+'</span></h2>'+
+    '<ul><li>'+T("Entry A · Emery Barnes Park","入口 A · Emery Barnes Park")+'</li><li>'+T("Entry B · Pavilion","入口 B · 展亭 Pavilion")+'</li></ul>'+
+    '<p style="color:#fff">'+T("Demo Mode uses pre-computed results, not live simulation.","演示模式用的是预先算好的结果，不是实时模拟。")+'</p>'+
+    '<div class="foot"><span class="hint">'+T("No CFD needed.","不需要 CFD。")+'</span><button class="btn-go" onclick="go(\'s1\')">'+T("Enter Demo Mode →","进入演示模式 →")+'</button></div></div>'+
+  '</div></div></div>';
+}
+
+/* ============ S1 ============ */
+function chain(a){return '<div class="chain">'+a.map(function(x){return '<span>'+x+'</span>'}).join("<i>→</i>")+'</div>'}
+function s1(){
+  var svgA='<svg class="ea-v" viewBox="0 0 520 150" aria-hidden="true"><style>.ea-v{--ea-bg:var(--bg,#0a0c26);--ea-ik:var(--ink,#cfd6ff);--ea-wd:var(--wind,#3df2ff);--ea-sn:var(--sun,#ffe24a);--ea-bd:var(--bld,#8a63ff);--ea-ec:var(--enc,#ff9fd6);--ea-ev:var(--ev,#9dffb8)}.ea-a{fill:none;stroke-linecap:round;stroke-linejoin:round}.ea-g{fill:none;stroke:var(--line,#232a6b);stroke-width:1}.ea-pk{fill:var(--ea-sn);fill-opacity:.1;stroke:var(--dim,#6b74b8);stroke-width:1.1;stroke-linejoin:round}.ea-sh{fill:var(--ea-bg);fill-opacity:.82;stroke:var(--ea-bd);stroke-width:.8;stroke-opacity:.5;stroke-dasharray:1.5 2.5}.ea-t{fill:color-mix(in srgb,var(--ea-bd) 13%,var(--ea-bg));stroke:var(--ea-bd);stroke-width:1.1;stroke-linejoin:round}.ea-f{fill:color-mix(in srgb,var(--ea-bd) 7%,var(--ea-bg));stroke:var(--ea-bd);stroke-width:1.1;stroke-linejoin:round}.ea-f2{fill:color-mix(in srgb,var(--ea-bd) 3%,var(--ea-bg));stroke:var(--ea-bd);stroke-width:1.1;stroke-linejoin:round}.ea-fl{fill:none;stroke:var(--ea-bd);stroke-width:.7;stroke-opacity:.4}.ea-tr{fill:#c86bff;fill-opacity:.16;stroke:#c86bff;stroke-width:1.1;filter:drop-shadow(0 0 3px #c86bff)}.ea-tk{fill:none;stroke:#c86bff;stroke-width:1}.ea-w,.ea-wh{fill:none;stroke:var(--ea-wd);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--ea-wd))}.ea-w{stroke-dasharray:9 6}.ea-s{fill:none;stroke:var(--ea-sn);stroke-width:1;stroke-linecap:round;stroke-opacity:.75}.ea-sd{fill:var(--ea-sn);fill-opacity:.18;stroke:var(--ea-sn);stroke-width:1.4;filter:drop-shadow(0 0 5px var(--ea-sn))}.ea-e{fill:var(--ea-ec);fill-opacity:.14;stroke:var(--ea-ec);stroke-width:1.5;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--ea-ec))}.ea-r{fill:var(--ea-ev);fill-opacity:.07;stroke:var(--ea-ev);stroke-width:1;stroke-dasharray:2.5 2.5}.ea-p{fill:none;stroke:var(--ea-ik);stroke-width:2.6;stroke-linecap:round;filter:drop-shadow(0 0 3px var(--ea-ik))}@media (prefers-reduced-motion:no-preference){.ea-w{animation:ea-m 2.4s linear infinite}.ea-e{animation:ea-q 5s ease-in-out infinite}}@keyframes ea-m{to{stroke-dashoffset:-30}}@keyframes ea-q{0%,100%{opacity:1}50%{opacity:.55}}</style><defs><clipPath id="ea-c"><path d="M86 95L383.8 58.4L454.2 104.2L156.4 140.7Z"/></clipPath><linearGradient id="ea-l" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="34"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="ea-k" maskUnits="userSpaceOnUse" x="0" y="0" width="520" height="150"><path fill="url(#ea-l)" d="M0 0H520V150H0Z"/></mask></defs><path class="ea-g" d="M-63 105.5L542.4 31.2M27.6 164.3L633 90M-1.4 47.4L178.1 164M320.2 8L499.7 124.5"/><path class="ea-pk" d="M86 95L383.8 58.4L454.2 104.2L156.4 140.7Z"/><g clip-path="url(#ea-c)"><path class="ea-sh" d="M30.5 68.1L64 89.9L46.7 110L-14.9 117.6L-48.4 95.8L-31.1 75.7ZM88 61.1L121.6 82.9L90.5 118.8L48.9 123.9L15.3 102.1L46.4 66.2ZM141.6 54.5L175.2 76.3L161 92.7L121.3 97.6L87.7 75.8L101.9 59.4ZM205.2 46.7L238.7 68.5L204.5 108L156.9 113.9L123.3 92.1L157.5 52.5ZM266.7 39.1L300.3 60.9L288.1 74.9L242.5 80.5L208.9 58.7L221 44.7ZM477.8 68.9L511.3 90.7L505.5 97.4L451.9 104L418.4 82.2L424.2 75.5Z"/><path class="ea-g" d="M135.6 88.9L206.1 134.7M185.3 82.8L255.7 128.6M234.9 76.7L305.3 122.5M284.5 70.6L355 116.4M334.1 64.5L404.6 110.3M121.2 117.9L419 81.3"/></g><g mask="url(#ea-k)"><path class="ea-f2" d="M221 44.7L254.6 66.5L254.6 20.5L221 -1.3Z"/><path class="ea-f" d="M254.6 66.5L300.3 60.9L300.3 14.9L254.6 20.5Z"/><path class="ea-t" d="M221 -1.3L266.7 -6.9L300.3 14.9L254.6 20.5Z"/><path class="ea-fl" d="M254.6 51.5L300.3 45.9M254.6 36.5L300.3 30.9"/><path class="ea-f2" d="M157.5 52.5L191.1 74.3L191.1 -55.7L157.5 -77.5Z"/><path class="ea-f" d="M191.1 74.3L238.7 68.5L238.7 -61.5L191.1 -55.7Z"/><path class="ea-t" d="M157.5 -77.5L205.2 -83.3L238.7 -61.5L191.1 -55.7Z"/><path class="ea-fl" d="M191.1 59.3L238.7 53.5M191.1 44.3L238.7 38.5M191.1 29.3L238.7 23.5M191.1 14.3L238.7 8.5M191.1 -0.7L238.7 -6.5M191.1 -15.7L238.7 -21.5M191.1 -30.7L238.7 -36.5M191.1 -45.7L238.7 -51.5"/><path class="ea-f2" d="M101.9 59.4L135.5 81.2L135.5 27.2L101.9 5.4Z"/><path class="ea-f" d="M135.5 81.2L175.2 76.3L175.2 22.3L135.5 27.2Z"/><path class="ea-t" d="M101.9 5.4L141.6 0.5L175.2 22.3L135.5 27.2Z"/><path class="ea-fl" d="M135.5 66.2L175.2 61.3M135.5 51.2L175.2 46.3M135.5 36.2L175.2 31.3"/><path class="ea-f2" d="M46.4 66.2L79.9 88L79.9 -30L46.4 -51.8Z"/><path class="ea-f" d="M79.9 88L121.6 82.9L121.6 -35.1L79.9 -30Z"/><path class="ea-t" d="M46.4 -51.8L88 -56.9L121.6 -35.1L79.9 -30Z"/><path class="ea-fl" d="M79.9 73L121.6 67.9M79.9 58L121.6 52.9M79.9 43L121.6 37.9M79.9 28L121.6 22.9M79.9 13L121.6 7.9M79.9 -2L121.6 -7.1M79.9 -17L121.6 -22.1"/><path class="ea-f2" d="M-31.1 75.7L2.5 97.5L2.5 31.5L-31.1 9.7Z"/><path class="ea-f" d="M2.5 97.5L64 89.9L64 23.9L2.5 31.5Z"/><path class="ea-t" d="M-31.1 9.7L30.5 2.1L64 23.9L2.5 31.5Z"/><path class="ea-fl" d="M2.5 82.5L64 74.9M2.5 67.5L64 59.9M2.5 52.5L64 44.9M2.5 37.5L64 29.9"/></g><path class="ea-r" d="M209 113.6L212.5 116.6L213.2 119.5L211.3 121.7L206.9 122.9L200.6 123L193.6 121.9L186.8 119.8L181.2 117L177.8 113.9L177 111.1L179 108.9L183.4 107.7L189.6 107.6L196.6 108.7L203.5 110.8Z"/><path class="ea-r" d="M298.8 109L302.2 112.1L303 114.9L301.1 117.1L296.6 118.4L290.4 118.4L283.4 117.3L276.5 115.2L271 112.4L267.6 109.4L266.8 106.5L268.7 104.3L273.2 103.1L279.4 103L286.4 104.1L293.2 106.2Z"/><path class="ea-r" d="M366.3 83.9L369.7 86.9L370.5 89.8L368.6 92L364.2 93.2L357.9 93.3L350.9 92.2L344.1 90.1L338.5 87.3L335.1 84.3L334.3 81.4L336.3 79.2L340.7 78L346.9 77.9L353.9 79L360.8 81.1Z"/><path class="ea-e" d="M352.6 76.5L364.5 75.1L364.5 66.1L352.6 67.5Z"/><path class="ea-f2" d="M424.2 75.5L457.7 97.3L457.7 75.3L424.2 53.5Z"/><path class="ea-f" d="M457.7 97.3L511.3 90.7L511.3 68.7L457.7 75.3Z"/><path class="ea-t" d="M424.2 53.5L477.8 46.9L511.3 68.7L457.7 75.3Z"/><path class="ea-fl" d="M457.7 82.3L511.3 75.7"/><path class="ea-tk" d="M430.6 98L430.6 92"/><circle class="ea-tr" cx="430.6" cy="88" r="5.4"/><path class="ea-p" d="M352 81.6L352 78.1"/><path class="ea-e" d="M318.8 80.7L342.7 77.7L342.7 68.7L318.8 71.7Z"/><path class="ea-p" d="M346.4 81L346.4 77.5"/><path class="ea-p" d="M362.6 86.1L362.6 82.6"/><path class="ea-p" d="M349.1 85.8L349.1 82.3"/><path class="ea-tk" d="M410.7 100.5L410.7 94.5"/><circle class="ea-tr" cx="410.7" cy="90.5" r="5.4"/><path class="ea-e" d="M318.8 80.7L339 93.7L339 84.7L318.8 71.7Z"/><path class="ea-tk" d="M235.3 83.1L235.3 77.1"/><circle class="ea-tr" cx="235.3" cy="73.1" r="5.4"/><path class="ea-tk" d="M213.5 85.8L213.5 79.8"/><circle class="ea-tr" cx="213.5" cy="75.8" r="5.4"/><path class="ea-p" d="M286.5 106.4L286.5 102.9"/><path class="ea-e" d="M255 106.6L268.9 104.9L268.9 95.9L255 97.6Z"/><path class="ea-f2" d="M380.6 122.3L399 134.3L399 126.3L380.6 114.3Z"/><path class="ea-f" d="M399 134.3L484.4 123.8L484.4 115.8L399 126.3Z"/><path class="ea-t" d="M380.6 114.3L466 103.8L484.4 115.8L399 126.3Z"/><path class="ea-p" d="M293.9 112L293.9 108.5"/><path class="ea-p" d="M280.9 109.7L280.9 106.2"/><path class="ea-e" d="M255 106.6L275.1 119.7L275.1 110.7L255 97.6Z"/><path class="ea-p" d="M193.9 110.7L193.9 107.2"/><path class="ea-p" d="M187.6 112.8L187.6 109.3"/><path class="ea-p" d="M199.3 116.5L199.3 113"/><path class="ea-tk" d="M149.7 115.7L149.7 109.7"/><circle class="ea-tr" cx="149.7" cy="105.7" r="5.4"/><path class="ea-tk" d="M127.4 111.9L127.4 105.9"/><circle class="ea-tr" cx="127.4" cy="101.9" r="5.4"/><path class="ea-tk" d="M167.5 126.4L167.5 120.4"/><circle class="ea-tr" cx="167.5" cy="116.4" r="5.4"/><path class="ea-tk" d="M143.2 122.9L143.2 116.9"/><circle class="ea-tr" cx="143.2" cy="112.9" r="5.4"/><path class="ea-w ea-a" d="M-32.7 129.9C-14.5 127.7 50.3 121.2 76.5 116.5C102.7 111.8 101.4 105.9 124.3 101.5C147.2 97.2 186.1 94.4 213.6 90.6C241.2 86.8 275 81.9 289.7 78.6C304.4 75.4 291.5 73.7 302 71.3C312.5 68.9 334.5 66.3 352.8 64.4C371 62.5 401.9 60.6 411.7 59.8"/><path class="ea-wh" d="M407.6 62.7L411.7 59.8L407.2 57.5"/><path class="ea-w ea-a" d="M-19.3 138.6C-2.7 136.6 57.1 129.4 80 126.4C102.9 123.4 109.9 122 118 120.5C126.1 118.9 126.7 117.8 128.4 117.2"/><path class="ea-wh" d="M125.1 121L128.4 117.2L123.5 116"/><path class="ea-w ea-a" d="M-2.5 149.5C15.7 147.3 74.3 139.3 106.7 136.1C139.1 132.9 169.1 133.2 192 130.2C214.8 127.1 232.2 120.4 244 117.9C255.8 115.5 256.2 115.3 262.8 115.6C269.5 116 274.7 120 284 120.2C293.2 120.3 304 119.7 318.5 116.6C333.1 113.4 352.1 105.7 371.3 101C390.6 96.3 423.6 90.3 434.1 88.1"/><path class="ea-wh" d="M430.4 91.5L434.1 88.1L429.4 86.5"/><circle class="ea-sd" cx="400" cy="15" r="6.5"/><path class="ea-s" d="M410 15L413.5 15M407.1 22.1L409.5 24.5M400 25L400 28.5M392.9 22.1L390.5 24.5M390 15L386.5 15M392.9 7.9L390.5 5.5M400 5L400 1.5M407.1 7.9L409.5 5.5M387.4 30.6L347.9 79.5M389.2 31.8L350.4 91.8M395.4 34.5L383.9 83.1"/></svg>';
+  var svgB='<svg class="eb-v" viewBox="0 0 520 150" aria-hidden="true"><style>.eb-v{--eb-bg:var(--bg,#0a0c26);--eb-ik:var(--ink,#cfd6ff);--eb-dm:var(--dim,#6b74b8);--eb-wd:var(--wind,#3df2ff);--eb-sn:var(--sun,#ffe24a);--eb-ec:var(--enc,#ff9fd6)}.eb-g{fill:none;stroke:var(--line,#232a6b);stroke-width:1}.eb-fl{fill:color-mix(in srgb,var(--eb-ik) 4%,var(--eb-bg));stroke:var(--eb-dm);stroke-width:1;stroke-linejoin:round}.eb-ct{fill:var(--eb-sn);fill-opacity:.05;stroke:var(--eb-dm);stroke-width:.9;stroke-linejoin:round}.eb-sp{fill:var(--eb-sn);fill-opacity:.28;stroke:var(--eb-sn);stroke-width:.8;stroke-opacity:.7;stroke-linejoin:round}.eb-rf{fill:color-mix(in srgb,var(--eb-ik) 9%,var(--eb-bg));stroke:var(--eb-ik);stroke-width:1.2;stroke-linejoin:round}.eb-ru{fill:color-mix(in srgb,var(--eb-ik) 3%,var(--eb-bg));stroke:var(--eb-dm);stroke-width:1;stroke-linejoin:round}.eb-c{fill:none;stroke:var(--eb-ik);stroke-width:1.1;stroke-linecap:round}.eb-bk{fill:color-mix(in srgb,var(--eb-ec) 13%,var(--eb-bg));stroke:var(--eb-ec);stroke-width:1.3;stroke-linejoin:round}.eb-bl{fill:none;stroke:var(--eb-ec);stroke-width:.7;stroke-opacity:.5}.eb-gl{fill:color-mix(in srgb,var(--eb-wd) 11%,var(--eb-bg));stroke:var(--eb-wd);stroke-width:1.2;stroke-linejoin:round}.eb-go{fill:var(--eb-wd);fill-opacity:.16;stroke:var(--eb-wd);stroke-width:1.5;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--eb-wd))}.eb-ro{fill:var(--eb-ec);fill-opacity:.16;stroke:var(--eb-ec);stroke-width:1.6;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--eb-ec))}.eb-gh{fill:none;stroke:var(--eb-ec);stroke-width:1;stroke-dasharray:2.5 2.5;stroke-linecap:round}.eb-gc{fill:none;stroke:var(--eb-wd);stroke-width:1;stroke-dasharray:2.5 2.5;stroke-linecap:round}.eb-w,.eb-wh{fill:none;stroke:var(--eb-wd);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--eb-wd))}.eb-w{stroke-dasharray:9 6}.eb-s{fill:none;stroke:var(--eb-sn);stroke-width:1;stroke-linecap:round;stroke-opacity:.8}.eb-sd{fill:var(--eb-sn);fill-opacity:.18;stroke:var(--eb-sn);stroke-width:1.4;filter:drop-shadow(0 0 5px var(--eb-sn))}.eb-r{fill:none;stroke:var(--ev,#9dffb8);stroke-width:1;stroke-dasharray:2.5 2.5}.eb-p{fill:none;stroke:var(--eb-ik);stroke-width:2.6;stroke-linecap:round;filter:drop-shadow(0 0 3px var(--eb-ik))}@media (prefers-reduced-motion:no-preference){.eb-w{animation:eb-m 2.4s linear infinite}.eb-ro,.eb-go{animation:eb-q 4s ease-in-out infinite}}@keyframes eb-m{to{stroke-dashoffset:-30}}@keyframes eb-q{0%,100%{opacity:1}50%{opacity:.6}}</style><defs><radialGradient id="eb-l" gradientUnits="userSpaceOnUse" cx="262" cy="92" r="250" gradientTransform="translate(0 55) scale(1 .4)"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="eb-k" maskUnits="userSpaceOnUse" x="0" y="0" width="520" height="150"><path fill="url(#eb-l)" d="M0 0H520V150H0Z"/></mask></defs><g mask="url(#eb-k)"><path class="eb-g" d="M-100.7 59.3L415.4 -4M-75.5 75.7L440.6 12.3M-50.4 92L465.7 28.6M-25.2 108.3L490.9 45M-0.1 124.7L516.1 61.3M25.1 141L541.2 77.7M50.3 157.4L566.4 94M75.4 173.7L591.5 110.3M100.6 190L616.7 126.7M-80.9 56.9L120.4 187.6M-41.1 52L160.1 182.7M-1.4 47.1L199.8 177.9M38.3 42.3L239.5 173M78 37.4L279.2 168.1M117.7 32.5L318.9 163.2M157.4 27.6L358.6 158.4M197.1 22.8L398.3 153.5M236.8 17.9L438 148.6M276.5 13L477.7 143.7M316.2 8.1L517.4 138.9M355.9 3.3L557.1 134M395.6 -1.6L596.9 129.1"/></g><path class="eb-fl" d="M367.5 96.7L347.6 123.3L275.3 132.2L192.8 118.1L148.5 89.3L168.4 62.7L240.7 53.8L323.2 67.9Z"/><path class="eb-ct" d="M310.4 94.8L300.9 107.5L266.3 111.7L226.8 105L205.6 91.2L215.1 78.5L249.7 74.3L289.2 81Z"/><path class="eb-sp" d="M235.6 81.5L272.1 82.2L286.5 94.7L249.8 95.3Z"/><path class="eb-r" d="M263.3 91.1L267 94.3L267.8 97.4L265.7 99.7L261 101.1L254.3 101.1L246.8 100L239.4 97.7L233.5 94.7L229.8 91.4L229 88.4L231.1 86L235.8 84.7L242.5 84.6L250 85.8L257.3 88.1Z"/><path class="eb-c" d="M318.4 69.7L318.4 48.7"/><path class="eb-c" d="M242 56.7L242 35.7"/><path class="eb-rf" d="M242 35.7L318.4 48.7L289.2 67L249.7 60.3Z"/><path class="eb-c" d="M289.2 81L289.2 67"/><path class="eb-c" d="M249.7 74.3L249.7 60.3"/><path class="eb-c" d="M359.5 96.4L359.5 75.4"/><path class="eb-gh" d="M318.4 48.7L359.5 75.4L310.4 80.8L289.2 67Z"/><path class="eb-ro" d="M318.4 24.7L359.5 51.4L310.4 80.8L289.2 67Z"/><path class="eb-gh" d="M318.4 48.7L318.4 24.7"/><path class="eb-gh" d="M359.5 75.4L359.5 51.4"/><path class="eb-p" d="M244 85.5L244 82"/><path class="eb-rf" d="M174.9 43.9L242 35.7L249.7 60.3L215.1 64.5Z"/><path class="eb-c" d="M174.9 64.9L174.9 43.9"/><path class="eb-p" d="M258 91.5L258 88"/><path class="eb-c" d="M310.4 94.8L310.4 80.8"/><path class="eb-p" d="M235.4 89.1L235.4 85.6"/><path class="eb-c" d="M215.1 78.5L215.1 64.5"/><path class="eb-p" d="M247.5 95.4L247.5 91.9"/><path class="eb-gl" d="M359.5 96.4L350.3 108.7L350.3 87.7L359.5 75.4Z"/><path class="eb-gl" d="M350.3 108.7L341.1 121.1L341.1 100.1L350.3 87.7Z"/><path class="eb-bk" d="M156.5 89.6L174.9 64.9L174.9 43.9L156.5 68.6Z"/><path class="eb-bl" d="M156.5 86.1L174.9 61.4M156.5 82.6L174.9 57.9M156.5 79.1L174.9 54.4M156.5 75.6L174.9 50.9M156.5 72.1L174.9 47.4"/><path class="eb-rf" d="M359.5 75.4L341.1 100.1L300.9 93.5L310.4 80.8Z"/><path class="eb-c" d="M300.9 107.5L300.9 93.5"/><path class="eb-rf" d="M156.5 68.6L174.9 43.9L215.1 64.5L205.6 77.2Z"/><path class="eb-c" d="M205.6 91.2L205.6 77.2"/><path class="eb-c" d="M341.1 121.1L341.1 100.1"/><path class="eb-c" d="M266.3 111.7L266.3 97.7"/><path class="eb-c" d="M156.5 89.6L156.5 68.6"/><path class="eb-c" d="M226.8 105L226.8 91"/><path class="eb-rf" d="M341.1 100.1L274 108.3L266.3 97.7L300.9 93.5Z"/><path class="eb-gl" d="M341.1 121.1L318.8 123.8L318.8 102.8L341.1 100.1Z"/><path class="eb-gl" d="M296.4 126.6L274 129.3L274 108.3L296.4 105.6Z"/><path class="eb-rf" d="M197.6 95.3L156.5 68.6L205.6 77.2L226.8 91Z"/><path class="eb-bk" d="M197.6 116.3L156.5 89.6L156.5 68.6L197.6 95.3Z"/><path class="eb-bl" d="M197.6 112.8L156.5 86.1M197.6 109.3L156.5 82.6M197.6 105.8L156.5 79.1M197.6 102.3L156.5 75.6M197.6 98.8L156.5 72.1"/><path class="eb-rf" d="M274 108.3L197.6 95.3L226.8 91L266.3 97.7Z"/><path class="eb-c" d="M274 129.3L274 108.3"/><path class="eb-bk" d="M274 129.3L197.6 116.3L197.6 95.3L274 108.3Z"/><path class="eb-bl" d="M274 125.8L197.6 112.8M274 122.3L197.6 109.3M274 118.8L197.6 105.8M274 115.3L197.6 102.3M274 111.8L197.6 98.8"/><path class="eb-c" d="M197.6 116.3L197.6 95.3"/><path class="eb-gc" d="M318.8 123.8L296.4 126.6"/><path class="eb-gc" d="M325 136L319.7 135.2L314.5 134L309.3 132.5L304.5 130.7L300.2 128.7L296.4 126.6"/><path class="eb-go" d="M318.8 123.8L325 136L325 115L318.8 102.8Z"/><path class="eb-w" d="M-1.9 107.8C16.3 105.6 84.2 97.4 107.3 94.4C130.4 91.5 128.7 92.8 136.8 90.1C144.9 87.4 150 82.3 156 78.3C162 74.3 163.9 69.5 172.9 66.1C182 62.8 196.3 60.2 210.1 58.2C223.8 56.1 247.8 54.6 255.4 53.9"/><path class="eb-wh" d="M251.4 56.9L255.4 53.9L250.9 51.7"/><path class="eb-w" d="M16.6 121.8C33.1 119.8 94 112.3 115.8 109.6C137.7 107 139.4 106.3 147.6 105.7C155.8 105.2 162 106.1 164.8 106.2"/><path class="eb-wh" d="M160.5 108.7L164.8 106.2L160.6 103.5"/><path class="eb-w" d="M36.7 134.9C53.2 132.9 112.3 125 136 122.7C159.6 120.5 164.6 119.8 178.7 121.3C192.8 122.9 206 128.6 220.7 131.7C235.4 134.9 251.1 139 266.9 140.3C282.7 141.6 297.3 140.9 315.3 139.5C333.3 138.2 364.9 133.5 374.9 132.2"/><path class="eb-wh" d="M370.9 135.3L374.9 132.2L370.3 130.2"/><circle class="eb-sd" cx="452" cy="18" r="6.5"/><path class="eb-s" d="M462 18L465.5 18M459.1 25.1L461.5 27.5M452 28L452 31.5M444.9 25.1L442.5 27.5M442 18L438.5 18M444.9 10.9L442.5 8.5M452 8L452 4.5M459.1 10.9L461.5 8.5M433.2 24.7L272.1 82.2M433.9 26.4L286.5 94.7M433.2 24.8L262.4 86.6"/></svg>';
+  return '<div class="page"><div class="wrap">'+
+  head(T("01 · Design entry","01 · 设计入口"),"Where are you starting from?","你从哪里开始？",
+   "Choose the entry that matches the stage of your design. Both lead into the same six-step loop.","按设计所在的阶段选一个入口。两个入口最后进入同一套六步循环。")+
+  '<div class="cols c2">'+
+   '<button class="entry" onclick="act(\'entry\',\'A\')"><span class="no">ENTRY A</span><h2>'+T("Site-based Design","从场地与活动出发")+'</h2>'+
+     chain(T(["Site + Program","Spatial Organization","Enclosure"],["场地 + 活动","空间组织","围合"]))+svgA+
+     '<p style="color:#aab2e8">'+T("For early design, before there is a building form. Start from what the site already offers.","用在还没有明确建筑形式的早期阶段。从场地已有的条件出发。")+'</p>'+
+     '<span class="hint" style="margin-top:auto">'+T("Demo case: Emery Barnes Park, Vancouver","演示案例：Emery Barnes Park，温哥华")+'</span></button>'+
+   '<button class="entry" onclick="act(\'entry\',\'B\')"><span class="no">ENTRY B</span><h2>'+T("Form-based Design","从已有建筑形式出发")+'</h2>'+
+     chain(T(["Form + Program","Spatial Assessment","Enclosure Adaptation"],["形式 + 活动","空间评估","围合调整"]))+svgB+
+     '<p style="color:#aab2e8">'+T("For a design that already has a first form. Find where it protects too little, or too much.","用在已经有初步建筑形式的阶段。看它哪里保护不够，哪里保护过多。")+'</p>'+
+     '<span class="hint" style="margin-top:auto">'+T("Demo case: Pavilion","演示案例：展亭 Pavilion")+'</span></button>'+
+  '</div>'+
+  '<div class="panel" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><span class="eyebrow">'+T("shared loop","共用的循环")+'</span>'+stripMini()+'</div>'+
+  '<div class="navrow"><button onclick="go(\'s0\')">'+T("← Back","← 上一步")+'</button></div>'+
+  '</div></div>';
+}
+
+/* ============ A1 ============ */
+function a1(){
+  return '<div class="page"><div class="wrap">'+
+  head("ENTRY A · A1","Site input","场地输入","Pick a site from the list, or bring your own model.","从列表里选一个场地，或者导入自己的场地模型。")+
+  '<div class="cols c12">'+
+   '<div class="panel"><h3>'+T("Site list","场地列表")+'<small>'+T("1 site","1 个场地")+'</small></h3>'+
+    '<div class="win" style="border-top:0"><i class="radio on"></i><span class="nm">Emery Barnes Park</span><span class="sub">'+T("Vancouver · pre-computed results","温哥华 · 有预先算好的结果")+' <span class="tag g">'+T("selected","已选")+'</span></span></div>'+
+    '<div class="win" style="opacity:.6"><i class="radio"></i><span class="nm" style="color:var(--dim)">'+T("Import a site model…","导入场地模型…")+'</span><span class="sub">'+needFull()+'</span></div>'+
+    '<p class="hint" style="margin-top:12px">'+T("More sites can be listed here once their results are prepared.","别的场地的结果准备好以后，可以加到这个列表里。")+'</p></div>'+
+   '<div class="panel"><h3>'+T("What the tool reads from the site","工具从场地读取什么")+'</h3>'+
+    '<div style="height:230px;border:1px solid var(--line);background:#0a0c26 url(site_preview_emery.jpg) center/cover"></div><p class="hint" style="margin:6px 0 8px">'+T("Emery Barnes Park as the tool draws it: the park, its trees, the streets and the buildings around it.","工具画出来的 Emery Barnes Park：公园、树、街道和周围的建筑。")+'</p>'+
+    '<div class="chain" style="margin-top:12px">'+T(["site geometry","location","surrounding buildings","vegetation","other existing conditions"],["场地几何","地理位置","周边建筑","植被","其他现有条件"]).map(function(x){return '<span style="color:var(--ink)">'+x+'</span>'}).join("")+'</div></div>'+
+  '</div>'+
+  '<div class="navrow"><button onclick="go(\'s1\')">'+T("← Back","← 上一步")+'</button><span class="sum">'+T("Site: Emery Barnes Park","场地：Emery Barnes Park")+'</span><button class="btn-go" onclick="go(\'a2\')">'+T("Next · Program →","下一步 · 活动 →")+'</button></div>'+
+  '</div></div>';
+}
+
+/* ============ A2 / B2 共用的活动输入 ============ */
+function program(isB){
+  var lib=ACT.map(function(a){var on=!!S.sel[a.id];
+    if(!(isB?a.resB:a.resA))return '<div class="act need"><i class="box" style="border-style:dashed"></i><span class="nm">'+T(a.en,a.zh)+'</span>'+needFull()+'<span class="sub">'+a.met+' met · '+a.clo+' clo · PET '+a.pet+' °C <span class="tag">'+T(RK[a.rk][0],RK[a.rk][1])+'</span></span></div>';
+    return '<div class="act" role="checkbox" aria-checked="'+on+'" tabindex="0" onclick="act(\'sel\',\''+a.id+'\')" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();act(\'sel\',\''+a.id+'\')}"><i class="box '+(on?"on":"")+'">'+(on?"✓":"")+'</i><span class="nm">'+T(a.en,a.zh)+'</span><span class="tag g">'+T("has results","有结果")+'</span>'+
+     '<span class="sub">'+a.met+' met · '+a.clo+' clo · PET <b>'+a.pet+' °C</b> <span class="tag">'+T(RK[a.rk][0],RK[a.rk][1])+'</span>'+(a.unc?' <span class="tag p">'+T("result uncertain","结果不确定")+'</span>':"")+'</span></div>'}).join("")+
+   S.custom.map(function(c){var on=!!S.sel[c.id];return '<div class="act" role="checkbox" aria-checked="'+on+'" tabindex="0" onclick="act(\'sel\',\''+c.id+'\')"><i class="box '+(on?"on":"")+'">'+(on?"✓":"")+'</i><span class="nm">'+esc(c.name)+'</span>'+needFull()+
+     '<span class="sub">'+esc(c.met||"—")+' met · '+esc(c.clo||"—")+' clo · PET — °C <span class="tag">'+T("custom","自定义")+'</span></span></div>'}).join("");
+  var chosen=ACT.filter(function(a){return S.sel[a.id]&&(isB?a.resB:a.resA)}),cus=S.custom.filter(function(c){return S.sel[c.id]});
+  var tieP="";
+  if(isB){tieP='<div class="panel"><h3>'+T("Where does each activity go?","每个活动放在哪个空间？")+'<small>'+T("optional","可以不填")+'</small></h3>'+
+    (chosen.length+cus.length?chosen.concat(cus).map(function(a){var v=S.tie[a.id]||"";return '<div class="form" style="grid-template-columns:1fr 170px;margin-bottom:6px"><span style="color:#fff">'+(a.en?T(a.en,a.zh):esc(a.name))+'</span><select aria-label="space" onchange="tie(\''+a.id+'\',this)"><option value="">'+T("let the tool match","让工具来匹配")+'</option>'+SPACES.map(function(s){return '<option value="'+s.id+'"'+(v===s.id?" selected":"")+'>'+T(s.n[0],s.n[1])+'</option>'}).join("")+'</select></div>'+(a.fit?(function(){var k=v,best=null;if(!k){SPACES.forEach(function(s){if(!best||a.fit[s.id][1]>a.fit[best][1])best=s.id});k=best}return '<p class="hint" style="margin:-2px 0 9px">'+(v?"":T("highest in the data: ","数据里最高的：")+k.replace("-","–")+" · ")+T("suitable hours ","合适的小时 ")+'<b style="color:var(--sun,#ffe066)">'+a.fit[k][1].toFixed(0)+' %</b>'+T(" (roof and glass closed) · open air at the same spot ","（屋顶关、玻璃关）· 同一位置露天 ")+a.fit[k][0].toFixed(0)+' %</p>'})():'<p class="hint" style="margin:-2px 0 9px">'+T("no result: needs Full Mode","没有结果：需要完整功能模式")+'</p>')}).join(""):'<p class="hint">'+T("No activity chosen yet.","还没有选活动。")+'</p>')+
+    '<p class="hint" style="margin-top:8px">'+T("Tie an activity to a space, or leave it open. Figures: share of the 360 winter midday hours, 2D estimate near walls (direction and upper bound only). \"Highest in the data\" is a plain look-up per activity, not AI advice.","可以把活动固定在某个空间，也可以不填。数字：冬季中午 360 个小时里的比例，墙附近是二维估算（只能读方向和上限）。“数据里最高的”只是按活动查表，不是 AI 的建议。")+'</p></div>'}
+  return '<div class="page"><div class="wrap">'+
+  head(isB?"ENTRY B · B2":"ENTRY A · A2","Program input","活动输入",
+   isB?"Which activities should the building hold, and when? Each activity carries the PET range it suits.":"Which activities should the site hold, and when? Each activity carries the PET range it suits.",
+   isB?"建筑要容纳哪些活动、在什么时段？每个活动带着它适合的 PET 范围。":"场地要容纳哪些活动、在什么时段？每个活动带着它适合的 PET 范围。")+
+  '<div class="cols c3">'+
+   '<div class="panel"><h3>'+T("Activity library","活动库")+'<small>'+T("choose several","可以选多个")+'</small></h3>'+lib+'</div>'+
+   '<div style="display:flex;flex-direction:column;gap:16px"><div class="panel"><h3>'+T("Custom activity","自定义活动")+needFull()+'</h3><div class="form">'+
+     '<label for="f-n">'+T("name","名称")+'</label><input id="f-n" type="text" value="'+esc(S.form.name)+'" oninput="keep(\'name\',this)" placeholder="'+T("e.g. your activity","例如：你的活动")+'">'+
+     '<label for="f-m">met</label><input id="f-m" type="text" inputmode="decimal" value="'+esc(S.form.met)+'" oninput="keep(\'met\',this)" placeholder="'+T("metabolic rate","代谢率")+'">'+
+     '<label for="f-c">clo</label><input id="f-c" type="text" inputmode="decimal" value="'+esc(S.form.clo)+'" oninput="keep(\'clo\',this)" placeholder="'+T("clothing insulation","衣着热阻")+'">'+
+     '<label>'+T("PET range","PET 范围")+'</label><div class="petout">— – — °C</div></div>'+
+     '<p class="hint" style="margin:9px 0">'+T("met + clo → suitable PET range. Working this out needs Full Mode.","met + clo → 适合的 PET 范围。这一步要完整功能模式才能算。")+'</p>'+
+     '<button onclick="act(\'add\')">'+T("+ Add to list","+ 加入列表")+'</button></div>'+tieP+'</div>'+
+   '<div class="panel"><h3>'+T("Time window","使用时段")+'</h3>'+
+     '<div class="win" style="border-top:0"><i class="radio on"></i><span class="nm">'+T("Winter · Dec–Feb · 12:00–16:00","冬季 · 12 月–2 月 · 12:00–16:00")+'</span><span class="sub">'+T("360 hours","360 小时")+' <span class="tag g">'+T("has results","有结果")+'</span></span></div>'+
+     '<div class="win" style="opacity:.6"><i class="radio"></i><span class="nm" style="color:var(--dim)">'+T("Another season","别的季节")+'</span><span class="sub">'+needFull()+'</span></div>'+
+     '<div class="win" style="opacity:.6"><i class="radio"></i><span class="nm" style="color:var(--dim)">'+T("Other hours of the day","一天里别的时段")+'</span><span class="sub">'+needFull()+'</span></div>'+
+     '<p class="hint" style="margin-top:10px">'+T("This is the only window computed so far.","目前只算了这一个时段。")+'</p></div>'+
+  '</div>'+
+  '<div class="navrow"><button onclick="go(\''+(isB?"b1":"a1")+'\')">'+T("← Back","← 上一步")+'</button>'+
+   '<span class="sum">'+T(chosen.length+" with results","有结果的 "+chosen.length+" 个")+(cus.length?" · "+T(cus.length+" need Full Mode","需要完整功能模式的 "+cus.length+" 个"):"")+'</span>'+
+   '<button class="btn-go" '+(chosen.length?"":"disabled")+' onclick="go(\'w\')">'+T("Open workspace →","进入工作区 →")+'</button></div>'+
+  '</div></div>';
+}
+
+/* ============ B1 ============ */
+function b1(){
+  var n=REC.filter(function(r){return S.conf[r.id]}).length;
+  var rows=REC.map(function(r){var on=!!S.conf[r.id],nm=typeof r.n==="string"?r.n:T(r.n[0],r.n[1]);
+    var st=r.s==="ok"?'<span class="tag c">'+T("recognised","已识别")+'</span>':r.s==="q"?'<span class="tag y">'+T("please check: assumed conditioned, not computed","请确认：假定有空调供暖，没有算")+'</span>':'<span class="tag p">'+T("designer to fill in","由设计师补充")+'</span>';
+    return '<div class="rec" role="checkbox" aria-checked="'+on+'" tabindex="0" onclick="act(\'conf\',\''+r.id+'\')" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();act(\'conf\',\''+r.id+'\')}"><i class="box '+(on?"on":"")+'">'+(on?"✓":"")+'</i><span class="grp">'+T(r.g[0],r.g[1])+'</span><span class="nm">'+nm+'</span>'+st+'</div>'}).join("");
+  var dlg=S.dlg?'<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dl-t"><div class="dbox"><div class="eyebrow"><b>ENTRY B · B1</b></div><h2 id="dl-t">'+T("Bring in a building form","导入建筑形式")+'</h2><p class="hint">'+T("Three ways to start.","三种开始的方式。")+'</p><div class="opts">'+
+     '<div class="opt off" aria-disabled="true"><b>'+T("Import JSON","导入 JSON 文件")+'</b><span class="hint">.json</span>'+needFull()+'</div>'+
+     '<div class="opt off" aria-disabled="true"><b>'+T("Import Rhino file","导入 Rhino 文件")+'</b><span class="hint">.3dm</span>'+needFull()+'</div>'+
+     '<button class="opt go" onclick="act(\'dlg\',false)"><b>'+T("Preset Demo · Pavilion","预设演示 · 展亭 Pavilion")+'</b><span class="hint">'+T("A small pavilion with openable glass and a movable roof.","一个小展亭，有可开的玻璃和可动的屋顶。")+'</span><span class="tag y">'+T("enter →","进入 →")+'</span></button>'+
+    '</div><button onclick="go(\'s1\')">'+T("← Back to entries","← 回到入口选择")+'</button></div></div>':"";
+  return '<div class="page"><div class="wrap">'+
+  head("ENTRY B · B1","Form input","建筑形式输入","The tool lists what it recognised in the model. Check the list; fill in what it could not read.","工具列出它在模型里认出来的东西。请核对这张表，补上它读不出来的部分。")+
+  '<div class="cols c12">'+
+   '<div class="panel"><h3>'+T("Model","模型")+'</h3><div style="height:300px;border:1px solid var(--line);background:#8d958a url(pavilion_v5_rhino_preview.png) center/cover"></div><p class="hint" style="margin-top:6px">'+T("Preview of the Rhino model (pavilion v5, in the park).","Rhino 模型的预览（展亭 v5，放在公园里）。")+'</p>'+
+     '<p style="margin-top:10px;color:#fff">'+T("Preset Demo · Pavilion","预设演示 · 展亭 Pavilion")+'</p><p class="hint">'+T("Loaded from the preset, not from your file.","从预设读入，不是你自己的文件。")+'</p>'+
+     '<button style="margin-top:10px" onclick="act(\'dlg\',true)">'+T("Change model…","换一个模型…")+'</button></div>'+
+   '<div class="panel"><h3>'+T("Recognised in the model","在模型里认出来的")+'<small>'+T(n+" of "+REC.length+" confirmed","已确认 "+n+" / "+REC.length)+'</small></h3>'+rows+
+     '<div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button onclick="act(\'confall\')">'+T("Confirm all","全部确认")+'</button><span class="hint">'+T("Read from the pavilion model file (v5). Spaces marked \"please check\" are not computed.","读自展亭的模型文件（v5）。标“请确认”的空间没有算。")+'</span></div></div>'+
+  '</div>'+
+  '<div class="navrow"><button onclick="go(\'s1\')">'+T("← Back","← 上一步")+'</button><span class="sum">'+T("Form: Pavilion (preset)","形式：展亭（预设）")+'</span><button class="btn-go" onclick="go(\'b2\')">'+T("Next · Program →","下一步 · 活动 →")+'</button></div>'+
+  '</div>'+dlg+'</div>';
+}
+
+/* ============ 三维视图的占位（轴测线框） ============ */
+function P(x,y,z){return [(400+(x-y)*13.5).toFixed(1),(285+(x+y)*7.8-(z||0)*15.5).toFixed(1)]}
+function poly(pts,cls){return '<path class="'+cls+'" d="M'+pts.map(function(p){return P(p[0],p[1],p[2]).join(" ")}).join("L")+'Z"/>'}
+function line(a,b,cls){return '<path class="'+cls+'" d="M'+P(a[0],a[1],a[2]).join(" ")+"L"+P(b[0],b[1],b[2]).join(" ")+'"/>'}
+function boxw(x,y,w,d,h,cls){return poly([[x,y,0],[x+w,y,0],[x+w,y+d,0],[x,y+d,0]],cls)+poly([[x,y,h],[x+w,y,h],[x+w,y+d,h],[x,y+d,h]],cls)+[[x,y],[x+w,y],[x+w,y+d],[x,y+d]].map(function(c){return line([c[0],c[1],0],[c[0],c[1],h],cls)}).join("")}
+function rot(px,py,deg){var a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return [px*c-py*s,px*s+py*c]}
+function scene(){
+  var o='<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="7" stroke="#ffe24a" stroke-width="1.2" opacity=".45"/></pattern></defs>',i,st=S.step,B=S.entry==="B";
+  for(i=-12;i<=12;i+=3){o+=line([i,-12,0],[i,12,0],"g")+line([-12,i,0],[12,i,0],"g")}
+  if(!B){
+    o+=poly([[-8,-6,0],[8,-6,0],[8,6,0],[-8,6,0]],"site");
+    o+=boxw(-12,-12,5,4,4,"bld")+boxw(-5,-12,6,3,6,"bld")+boxw(9.5,-6,3,7,5,"bld")+boxw(-12,8,7,4,3,"bld");
+    [[-5,-3],[-2,3.5],[4,-3.5],[5.5,2],[0,-1]].forEach(function(t){var p=P(t[0],t[1],0),q=P(t[0],t[1],1.6);o+='<path class="tree" d="M'+p.join(" ")+"L"+q.join(" ")+'"/><circle class="tree" cx="'+q[0]+'" cy="'+(q[1]-7)+'" r="9"/>'});
+  }else{
+    var ang=(S.orient-50)*1.8,R=function(x,y,z){var r=rot(x,y,ang);return [r[0],r[1],z]},open=S.roof==="open"?3.2:S.roof==="half"?1.6:0,H=3;
+    o+=poly([R(-5,-3.5,0),R(5,-3.5,0),R(5,3.5,0),R(-5,3.5,0)],"enc");
+    [[-5,-3.5],[5,-3.5],[5,3.5],[-5,3.5],[0,-3.5],[0,3.5]].forEach(function(c){o+=line(R(c[0],c[1],0),R(c[0],c[1],H),"enc")});
+    o+=poly([R(-5,-3.5,H),R(0-open,-3.5,H),R(0-open,3.5,H),R(-5,3.5,H)],"enc")+poly([R(0+open,-3.5,H),R(5,-3.5,H),R(5,3.5,H),R(0+open,3.5,H)],"enc");
+    if(open)o+=poly([R(-open,-3.5,H),R(open,-3.5,H),R(open,3.5,H),R(-open,3.5,H)],"encd");
+    var gz=S.glass==="open"?0.5:S.glass==="half"?1.6:H;
+    o+=poly([R(-5,3.5,0),R(5,3.5,0),R(5,3.5,gz),R(-5,3.5,gz)],"glass")+poly([R(5,-3.5,0),R(5,3.5,0),R(5,3.5,gz),R(5,-3.5,gz)],"glass");
+    var np=P(R(0,-8,0)[0],R(0,-8,0)[1],0),cp=P(0,0,0);o+='<path class="encd" d="M'+cp.join(" ")+"L"+np.join(" ")+'"/><text x="'+np[0]+'" y="'+(np[1]-6)+'" text-anchor="middle" style="fill:#ff9fd6">'+T("facing","朝向")+'</text>';
+  }
+  if(st>=1){[-7,-2.5,2,6.5].forEach(function(y,k){var a=P(-12,y,.4),b=P(-3,y+(k%2?1.2:-1),.4),c=P(4,y+(k%2?-1:1.4),.4),d=P(12,y,.4);o+='<path class="wind" style="animation-delay:-'+(k*.5)+'s" d="M'+a.join(" ")+"Q"+b.join(" ")+" "+P(0,y,.4).join(" ")+"T"+d.join(" ")+'"/>'});
+    var wl=P(-12,-7,.4);o+='<text x="'+wl[0]+'" y="'+(wl[1]-8)+'" style="fill:#3df2ff">'+T("wind · pre-computed","风 · 预先算好")+'</text>'}
+  if(st>=2){var pa=B?[[-4,-2.5,3.5,5],[1,-2.5,3.5,5]]:[[-6,-4.5,4,3.5],[1.5,0.5,4.5,4]];
+    pa.forEach(function(q){o+=poly([[q[0],q[1],.05],[q[0]+q[2],q[1],.05],[q[0]+q[2],q[1]+q[3],.05],[q[0],q[1]+q[3],.05]],"sh");var c=P(q[0]+q[2]/2,q[1]+q[3],.05);o+='<text class="s" x="'+c[0]+'" y="'+(+c[1]+14)+'" text-anchor="middle">'+T("suitable hours xx %","合适的小时 xx %")+'</text>'})}
+  if(st>=3){var mk=B?[[-2.5,0,3.6],[3,0,3.6],[5.6,0,1.5],[-5.8,3.8,1]]:[[-4,-2.7,0],[3.7,2.5,0],[-8.4,1,0],[6.5,-4.5,0]];
+    mk.forEach(function(m,k){var c=P(m[0],m[1],m[2]),id=CARDS[S.entry||"A"][k].id,ad=S.cards[id];if(ad==="no")return;o+='<circle class="mk" cx="'+c[0]+'" cy="'+(c[1]-16)+'" r="15"'+(ad==="yes"?' style="stroke:#9dffb8"':"")+'/><text class="a" x="'+c[0]+'" y="'+(c[1]-12.5)+'"'+(ad==="yes"?' style="fill:#9dffb8"':"")+'>'+id.slice(2)+'</text>'})}
+  if(st>=4&&!B){o+=poly([[-6.4,-4.9,0],[-1.6,-4.9,0],[-1.6,-4.9,2.4],[-6.4,-4.9,2.4]],"enc")+line([-6.4,-4.9,0],[-6.4,-1.5,0],"encd")+line([-6.4,-4.9,2.4],[-6.4,-1.5,2.4],"encd");
+    var e=P(-6.4,-4.9,2.4);o+='<text x="'+(e[0]-4)+'" y="'+(e[1]-8)+'" text-anchor="end" style="fill:#ff9fd6">'+T("designer's form","设计师的形式")+'</text>'}
+  return o;
+}
+
+/* ============ W 工作区 ============ */
+function ws(){
+  var E=S.entry||"A",B=E==="B",st=S.step,s=STEPS[st],r1=S.round===1;
+  var col=["var(--enc)","var(--wind)","#9fc8ff","var(--ai)","var(--enc)","#9fc8ff"][st];
+  var strip='<div id="strip"><div class="rd">'+T("round","轮次")+' '+S.round+' / 3<b>'+(B?T("Pavilion","展亭 Pavilion"):"Emery Barnes Park")+'</b></div><div class="steps" role="tablist">'+
+    STEPS.map(function(x,i){return '<button role="tab" aria-selected="'+(i===st)+'" class="s'+i+" "+(i===st?"cur":i<st?"done":"")+'" onclick="act(\'step\','+i+')"><span class="n">0'+(i+1)+'</span><span class="t">'+x.k+(S.lang==="zh"?" "+x.zh:"")+'</span><span class="w '+x.w+'">'+T(x.who[0],x.who[1])+'</span></button>'}).join("")+
+    '</div><div class="key">'+T("designer","设计师")+'<i style="--c:var(--enc)"></i><br>'+T("computation","计算")+'<i style="--c:var(--wind)"></i><br>AI<i style="--c:var(--ai)"></i></div></div>';
+
+  /* 左：建议 */
+  var showAdv=!(r1&&st<3),cards=CARDS[E];
+  var adv='<section id="adv" class="col '+(st===3||st===4?"focus":"")+'"><h3>'+T("AI advice","AI 的建议")+'<span class="tag p">'+T("generated beforehand","事先生成")+'</span></h3><div class="sub">'+T("Each one is a hypothesis. You decide.","每一条都是假设。由你决定。")+'</div><div class="scroll">'+
+   (showAdv?cards.map(function(c){var ad=S.cards[c.id];
+     return '<article class="card '+(ad==="no"?"dim":ad==="yes"?"yes":"")+'"><div class="hd"><span class="id">'+c.id+'</span><span class="sx '+c.st+'">'+T(ST[c.st][0],ST[c.st][1])+'</span></div><div class="tier">'+T(c.tier[0],c.tier[1])+'</div>'+
+      '<div class="tt">'+T(c.tt[0],c.tt[1])+'</div><div class="why">'+T("Because of","依据")+' <u>'+c.ev+'</u> · '+T("example wording","示例文字")+'</div>'+
+      '<div class="do"><button class="a" aria-pressed="'+(ad==="yes")+'" onclick="act(\'adopt\',\''+c.id+'\',\'yes\')">'+(ad==="yes"?T("✓ adopted","✓ 已采纳"):T("adopt","采纳"))+'</button><button class="n" aria-pressed="'+(ad==="no")+'" onclick="act(\'adopt\',\''+c.id+'\',\'no\')">'+T("don't adopt","不采纳")+'</button><span>'+(ad==="yes"?T("checked at VERIFY","到 VERIFY 时验证"):ad==="no"?T("set aside","先放下"):"")+'</span></div></article>'}).join("")
+    :'<div class="empty">'+T("No advice yet.<br>AI gives advice at step 04 RECOMMEND, after it has read the evidence.","还没有建议。<br>AI 读完证据以后，在第 04 步 RECOMMEND 给出建议。")+'</div>')+
+   '</div></section>';
+
+  /* 右：证据 + 合适的小时 */
+  var evs=EV.filter(function(e){return !r1||st>=e.from}).filter(function(e){return e.id!=="E-05"||st>=5});
+  var list=ACT.filter(function(a){return S.sel[a.id]}),cus=S.custom.filter(function(c){return S.sel[c.id]});
+  var evc='<section id="evc" class="col '+(st===1||st===2||st===5?"focus":"")+'"><h3>'+T("Evidence","证据")+'<span class="tag c">'+T("pre-computed","预先算好")+'</span></h3><div class="sub">'+T("What the advice stands on.","建议所依据的东西。")+'</div><div class="scroll">'+
+   (evs.length?evs.map(function(e){return '<div class="ev"><span class="id">'+e.id+'</span><span class="tx">'+T(e.tx[0],e.tx[1])+'</span><div class="ph">'+T("figure","图")+'</div><span class="bs">'+T("360 h · winter 12–16","360 小时 · 冬季 12–16 点")+(e.est?' <span class="tag y">'+T("2D estimate","二维估算")+'</span>':"")+'</span></div>'}).join("")
+    :'<div class="empty">'+T("No evidence yet.<br>It appears after step 02 SIMULATE.","还没有证据。<br>第 02 步 SIMULATE 之后出现。")+'</div>')+
+   '<div class="scoreh">'+T("Suitable hours","合适的小时")+'<small>'+T("of 360 h","共 360 小时")+'</small></div>'+
+   list.map(function(a){return '<div class="sr"><span class="nm">'+T(a.en,a.zh)+'</span><span class="v">'+(r1&&st<1?"—":"xx %")+'</span><div class="t"></div><span class="m">'+a.met+' met · PET '+a.pet+' °C'+(a.unc?' <span class="tag p">'+T("uncertain","不确定")+'</span>':"")+'</span></div>'}).join("")+
+   cus.map(function(c){return '<div class="sr need"><span class="nm">'+esc(c.name)+'</span><span class="v">—</span><div class="t"></div><span class="m">'+needFull()+'</span></div>'}).join("")+
+   '</div></section>';
+
+  /* 中：视图 */
+  var ctl="";
+  if(st===4){ctl=B?'<div id="ctl"><h4>'+T("Designer's controls","设计师的控制")+'</h4>'+
+     '<div class="r"><span>'+T("Orientation","朝向")+'</span><input type="range" min="0" max="100" value="'+S.orient+'" aria-label="'+T("Orientation","朝向")+'" oninput="orient(this)"></div>'+
+     '<div class="r"><span>'+T("Openable glass","可开的玻璃")+'</span>'+seg("glass",S.glass,[["closed",T("closed","关")],["half",T("half","半开")],["open",T("open","开")]],"pink")+'</div>'+
+     '<div class="r"><span>'+T("Movable roof","可动的屋顶")+'</span>'+seg("roof",S.roof,[["closed",T("closed","关")],["half",T("half","半开")],["open",T("open","开")]],"pink")+'</div>'+
+     '<p class="hint">'+T("Angle shown as — ° · only pre-computed states can be checked in Demo Mode.","角度显示为 — ° · 演示模式里只能验证预先算好的状态。")+'</p></div>'
+   :'<div id="ctl"><h4>'+T("Designer's form","设计师的形式")+'</h4><p style="font-size:11.5px;margin-bottom:6px">'+T("Develop the form from the advice you adopted, then bring it back to be checked.","按采纳的建议发展形式，再放回来验证。")+'</p>'+
+     '<div class="r" style="grid-template-columns:1fr auto"><span>'+T("Bring in your own form","导入自己的形式")+'</span>'+needFull()+'</div>'+
+     '<p class="hint">'+T("In Demo Mode the view moves to a pre-computed scheme.","演示模式里，视图切换到预先算好的方案。")+'</p></div>'}
+  var stop="";
+  if(st===5){stop=S.met?'<div id="stop" class="met"><div class="k">'+T("stop condition","停下来的条件")+'</div><div class="q">'+T("Your needs are met. This may be a <b>“just enough”</b> result.","你的需求已经满足。这可能就是一个 <b>“刚好足够”（just enough）</b> 的结果。")+'</div><p class="hint" style="margin-bottom:8px">'+T("The tool does not suggest more enclosure from here unless you ask.","从这里开始，除非你要求，工具不再建议增加围合。")+'</p><div class="bt"><button onclick="act(\'met\',false)">'+T("Reopen","重新打开")+'</button></div></div>'
+   :'<div id="stop"><div class="k">'+T("the designer's call","由设计师判断")+'</div><div class="q">'+T("Do these suitable hours meet what you need?","这些合适的小时够你的需要了吗？")+'</div><div class="bt"><button class="btn-go" onclick="act(\'met\',true)">'+T("Yes, needs met","够了，需求已满足")+'</button><button '+(S.round>=3?"disabled":"")+' onclick="act(\'next\')">'+T("Not yet · another round ↺","还不够 · 再来一轮 ↺")+'</button></div></div>'}
+  var view='<section id="view"><svg id="scene" class="scene" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+T("3D view placeholder","三维视图占位")+'">'+scene()+'</svg>'+
+   '<div class="vt">'+T("3D view","三维视图")+'<b>'+(B?T("Pavilion","展亭 Pavilion"):"Emery Barnes Park")+' · '+(S.ba==="before"?T("before","调整前"):T("after","调整后"))+'</b></div><span class="tag phl">'+T("placeholder drawing","占位图")+'</span>'+
+   '<div id="now"><span class="k" style="color:'+col+'">0'+(st+1)+' '+s.k+' · '+T(s.who[0],s.who[1])+'</span>'+T(s.say[0],s.say[1])+'</div>'+
+   (st===5?"":'<div id="legend"><div><i style="--c:var(--wind)"></i>'+T("computation","计算")+'</div><div><i style="--c:var(--ai)"></i>AI</div><div><i style="--c:var(--enc)"></i>'+T("designer","设计师")+'</div><div><i class="dash" style="--c:var(--sun)"></i>'+T("suitable hours","合适的小时")+'</div></div>')+
+   ctl+stop+'</section>';
+
+  /* 下 */
+  var bot='<div id="bot"><div class="rounds"><span class="lb">'+T("round","轮次")+'</span>'+[1,2,3].map(function(n){return (n>1?"<em></em>":"")+'<button class="'+(n===S.round?"cur":n<S.round?"done":"")+'" aria-label="'+T("round","轮次")+" "+n+'" onclick="act(\'round\','+n+')">'+n+'</button>'}).join("")+'</div>'+
+   '<div><button id="play" class="'+(S.playing?"on":"")+'" onclick="act(\'play\')">'+(S.playing?T("❚❚ pause","❚❚ 暂停"):T("▶ play demo","▶ 播放演示"))+'</button></div>'+
+   '<span class="hint" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+T("Rounds stop when the designer's needs are met, not when enclosure is at its most.","轮次在设计师的需求满足时停下，而不是在围合加到最多时。")+'</span>'+
+   '<div class="ba"><span class="lb">'+T("compare","对比")+'</span><button class="ph '+(S.ba==="before"?"on":"")+'" aria-pressed="'+(S.ba==="before")+'" onclick="act(\'ba\',\'before\')">'+T("before · —","调整前 · —")+'</button><button class="ph '+(S.ba==="after"?"on":"")+'" aria-pressed="'+(S.ba==="after")+'" onclick="act(\'ba\',\'after\')">'+T("after · —","调整后 · —")+'</button></div></div>';
+  return '<div id="ws">'+strip+adv+view+evc+bot+'</div>';
+}
+
+/* ============ 总渲染 ============ */
+function render(){
+  var keepFocus=document.activeElement&&document.activeElement.id;
+  var m=S.screen==="s0"?s0():S.screen==="s1"?s1():S.screen==="a1"?a1():S.screen==="a2"?program(false):S.screen==="b1"?b1():S.screen==="b2"?program(true):"";
+  document.getElementById("app").innerHTML=topbar()+'<main id="main">'+m+'</main>'+foot();
+  document.title=T("Just Enough — Prototype 3","Just Enough — Prototype 3");
+  if(keepFocus){var el=document.getElementById(keepFocus);if(el)el.focus()}
+  demoSync();
+}
+(function(){var h=location.hash.replace("#","").split(",");/* 方便截图检查：#w,B,4,zh */
+  if(h[0]&&NAMES[h[0]]){S.screen=h[0];if(h[1]==="A"||h[1]==="B")S.entry=h[1];else if(h[0]!=="s0"&&h[0]!=="s1")S.entry=h[0].charAt(0)==="b"?"B":"A";if(h[2])S.step=Math.max(0,Math.min(5,+h[2]||0));if(h[3]==="zh")S.lang="zh";if(h[4]==="nodlg")S.dlg=false}
+  render()})();
+</script>
+</body>
+</html>

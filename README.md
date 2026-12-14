@@ -1,3 +1,20 @@
+# ARCH 540 design-tool projects
+
+## Just Enough (final project, December 2026)
+
+A design aid for semi-outdoor space: how little building does a place need to be comfortable for what people do there?
+
+- **Project page (start here):** https://ay-xa.github.io/ARCH-540/just-enough/
+- **Tool, Prototype 3 (Demo Mode):** https://ay-xa.github.io/ARCH-540/Assignment_2/02_Prototypes/Version_03/tool/index.html
+- **Narrated demonstration (evolution):** https://ay-xa.github.io/ARCH-540/Assignment_2/04_Presentation/Site_Demo/evolution_v4.html
+- **Tool logic, animated:** https://ay-xa.github.io/ARCH-540/just-enough/tool-logic/
+
+Everything runs in the browser from stored results; nothing needs to be installed. Files: `just-enough/` (project page), `Assignment_2/02_Prototypes/Version_03/` (tool, data, notes on the unbuilt Full Mode), `Assignment_2/04_Presentation/` (demonstration pages and their data).
+
+---
+
+The earlier project in this repository follows.
+
 # MassShadeLight
 
 **Demo (GitHub Pages, read-only snapshot):** https://ay-xa.github.io/ARCH-540/Openning_Shade_Relation_Tool/01_Prototype/Strip_Window/Massing_v01/massing-tool-en.html
